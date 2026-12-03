@@ -28,6 +28,26 @@ $api = 'https://api.github.com/repos/charles-fin-leo-mc/dsh-skin-liquid-pistachi
 function Step($m) { Write-Host "`n== $m" -ForegroundColor Cyan }
 function Fail($m) { Write-Host "FAIL: $m" -ForegroundColor Red; exit 1 }
 
+# GitHub 直连时通时不通。直连失败就改走 Windows 设置里的系统代理重试一次，
+# 免得一次连接重置把已经提交好的发版卡在半路（提交在本地、tag 还没建）。
+function Get-SystemProxy {
+  $k = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings' -ErrorAction SilentlyContinue
+  if (-not $k -or $k.ProxyEnable -ne 1 -or -not $k.ProxyServer) { return $null }
+  $server = ($k.ProxyServer -split ';')[0] -replace '^[a-z]+=', ''
+  if ($server -notmatch '^\w+://') { $server = "http://$server" }
+  return $server
+}
+$script:proxy = Get-SystemProxy
+
+function Invoke-Git([string[]]$gitArgs) {
+  & git @gitArgs 2>&1 | Out-Null
+  if ($LASTEXITCODE -eq 0) { return $true }
+  if (-not $script:proxy) { return $false }
+  Write-Host "  直连不通，改走系统代理 $($script:proxy) 重试" -ForegroundColor Yellow
+  & git -c "http.proxy=$($script:proxy)" -c "https.proxy=$($script:proxy)" @gitArgs 2>&1 | Out-Null
+  return ($LASTEXITCODE -eq 0)
+}
+
 if (-not $Bump -and -not $Version) { Fail '需要 -Bump patch|minor|major 或 -Version x.y.z' }
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Fail 'node 不在 PATH 上' }
 
@@ -77,21 +97,21 @@ if ($LASTEXITCODE -ne 0) { Fail '写入版本号失败' }
 Step '提交并推送'
 & git add -A
 & git -c user.name="山岚" -c user.email="charles-fin-leo-mc@users.noreply.github.com" commit -q -m "release: $tag"
-& git push origin main
-if ($LASTEXITCODE -ne 0) { Fail 'git push 失败（检查网络或代理）' }
+if (-not (Invoke-Git @('push', 'origin', 'main'))) { Fail 'git push 失败（直连与系统代理都不通）' }
 
 Step "打 tag $tag 并推送（触发 CI 发布）"
 & git tag -a $tag -m $tag
-& git push origin $tag
-if ($LASTEXITCODE -ne 0) { Fail 'git push tag 失败' }
+if (-not (Invoke-Git @('push', 'origin', $tag))) { Fail 'git push tag 失败（直连与系统代理都不通）' }
 
 Step '等待 GitHub Actions 发布'
 $headers = @{ 'User-Agent' = 'dsh-release'; 'Accept' = 'application/vnd.github+json' }
+$web = @{ TimeoutSec = 20 }
+if ($script:proxy) { $web.Proxy = $script:proxy }
 $run = $null
 for ($i = 0; $i -lt 20; $i++) {
   Start-Sleep -Seconds 10
   try {
-    $runs = Invoke-RestMethod -Uri "$api/actions/runs?per_page=5" -Headers $headers -TimeoutSec 20
+    $runs = Invoke-RestMethod -Uri "$api/actions/runs?per_page=5" -Headers $headers @web
     $run = $runs.workflow_runs | Where-Object { $_.head_branch -eq $tag -and $_.name -eq 'publish' } | Select-Object -First 1
   } catch { }
   if ($run -and $run.status -eq 'completed') { break }
