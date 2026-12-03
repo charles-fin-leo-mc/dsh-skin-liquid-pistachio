@@ -1,92 +1,87 @@
-# dsh-skin-liquid-pistachio
+<p align="center">
+  <img src="assets/icon-180.png" width="104" height="104" alt="dsh-skin-liquid-pistachio">
+</p>
 
-> Liquid-glass macaron skin for the DeepSeek Harness Web GUI — three switchable palettes, dual light/dark, CSS-only Fresnel highlights plus a real Chromium SVG edge-refraction pass. No structural tokens touched, no `backdrop-filter` on ancestors.
+<h1 align="center">液态玻璃 · 马卡龙</h1>
 
-液态玻璃马卡龙主题，给 DeepSeek Harness（dsh）的 Web GUI 换一身通透外壳。三套配色随时切换、昼夜双模式各自成篇；玻璃高光是 CSS 画的，边缘折射是 Chromium 原生 `feDisplacementMap` 算的。
+<p align="center">给 DeepSeek Harness 换一身通透的壳</p>
+
+<p align="center">
+  <a href="#三套配色">三套配色</a> ·
+  <a href="#安装">安装</a> ·
+  <a href="#配置">配置</a> ·
+  <a href="#兼容">兼容</a>
+</p>
+
+---
+
+三套马卡龙配色，昼夜双模式各自成篇。玻璃高光是 CSS 画的，边缘折射是 Chromium 亲自算的——把鼠标移到输入框上，圆角那道边会像真的玻璃一样，把背后的颜色掰弯一点点。
+
+> A liquid-glass macaron skin for DeepSeek Harness. Three switchable palettes, dual light and dark, CSS Fresnel highlights plus a real SVG edge-refraction pass.
 
 ## 三套配色
 
-| id | 名称 | 主色 | 点缀 |
-| --- | --- | --- | --- |
-| `pistachio` | 奶油开心果与蜜瓜（默认） | 清透翡翠开心果 `#10b981` | 蜜瓜马卡龙 `#ff9f68` |
-| `mint` | 晴空薄荷桃桃 | 晴空蓝 `#2b9af3` | 桃桃粉 `#ff7eb3` |
-| `sakura` | 樱花海盐苏打 | 樱花粉 | 海盐青 |
+| | 配色 | 观感 |
+| :--: | --- | --- |
+| 🍈 | **奶油开心果与蜜瓜**（默认） | 清透翡翠压在蜜瓜奶白上，像一杯刚打好的果昔 |
+| 🌤 | **晴空薄荷桃桃** | 晴空蓝配桃粉，白天用最提神 |
+| 🌸 | **樱花海盐苏打** | 樱粉配海盐青，深色模式下最好看 |
 
-配色也接受中文别名：`开心果` / `薄荷` / `樱花`。
+点一下换掉，不用重启，也不用来回装卸。
 
-市场图标见 [`assets/icon-180.png`](assets/icon-180.png)（180×180 位图，与皮肤 favicon 同款：渐变圆 + 白环 + 高光）。
+## 它做了什么
 
-> 截图待补：三套配色 × 昼夜共六张，拍摄后放进仓库并在 `screenshots.json` 里声明相对路径即可（1–8 张，市场会按声明顺序展示）。没声明时市场会从 README 自动抽图。
+**整屏都是玻璃，但只在该玻璃的地方玻璃。** 气泡、卡片、代码块各有自己的材质档位；输入框是视线落点，折射最重的那一笔记在它身上。长对话里代码块和气泡成千上百个，那些地方一律用不透明渐变冒充玻璃——质感留住了，帧率也留住了。
 
-## 特性
+**不抢你的标签页。** 默认不改浏览器标题和图标。同时开几个窗口，你还能靠标题分清哪个是哪个；想要皮肤接管，配置里开一下就行。
 
-- **82 个 `--dsw-*` 语义令牌重映射**，覆盖文字 / 表面 / 边框 / 卡片 / 设置页 / 链接 / 状态 / 按钮 / Diff；**不碰结构令牌**（圆角、字号、字体、焦点环、遮罩），所以布局与交互几何保持 DSH 原样。
-- **液态玻璃材质**：焦点胶囊双层菲涅尔高光 + 真实 SVG 边缘折射；悬浮菜单、弹层、思考卡、工具卡、文件卡各有材质档位。
-- **用户气泡零模糊开销**：气泡数量随会话线性增长，逐个 `backdrop-filter` 是「数量级相乘」的帧开销，这里改用不透明渐变 + 内高光模拟玻璃。
-- **布局安全红线**：绝不给侧栏 / 主框架等祖先加 `backdrop-filter`，避免创建 containing block 把 `position: fixed` 的侧栏折叠键挤错位。
-- **无障碍降级**：跟随系统的 `prefers-reduced-transparency` 与 `prefers-reduced-motion`。
-- **无状态残留**：卸载时清理 `dataset`、`<style>`、favicon、`MutationObserver`、`ResizeObserver` 与内联 `<svg>`。
+**不碰布局。** 只换颜色与材质，圆角、字号、间距一律保持 DSH 原样。装上去你会觉得「这就是 DSH 换了身衣服」，而不是「这是另一个软件」。
+
+**能干干净净地卸载。** 跟随系统的「降低透明度」与「降低动态效果」；卸下时把注入的样式、观察器、图标全部清掉，不留痕迹。
 
 ## 安装
 
-应用内：**设置 → 插件 → 添加插件**，搜索或粘贴包名。
+应用内：**设置 → 插件 → 添加插件**，搜索 `dsh-skin-liquid-pistachio`。
 
-命令行，Web profile：
+命令行：
 
 ```bash
 dsh plugin --profile web add dsh-skin-liquid-pistachio
 ```
 
-桌面端把 `--profile web` 换成 `--profile desktop`；直接装 GitHub 源码：
+桌面端把 `--profile web` 换成 `--profile desktop`。直接从 GitHub 装源码：
 
 ```bash
-dsh plugin --profile web add github:<owner>/<repo>
+dsh plugin --profile web add github:charles-fin-leo-mc/dsh-skin-liquid-pistachio
 ```
 
-装完**硬刷新**页面（或重启 dsh）。只按 F5 常常不生效——bundle 换了要重新加载。
+装完**硬刷新**（Ctrl+Shift+R）或重启 dsh。只按 F5 常常不生效——这是 DSH 的资源加载机制，不是皮肤的毛病。
 
 ## 配置
 
-插件页「配置」区有三选一的配色卡片，点选即写入并立即生效，不必重启。
+插件页的「配置」区有三张配色卡片，点选即生效。
 
 | 字段 | 默认 | 说明 |
 | --- | --- | --- |
-| `palette` | `pistachio` | 配色方案，见上表；也接受中文别名 |
-| `rebrand` | `false` | 接管浏览器标签页标题与图标。**默认关闭**：不动 DSH 原有标题，同时开多个窗口仍能靠标题区分。开启后标题与图标跟随当前配色变化；改动此项需重新加载插件 |
+| `palette` | `pistachio` | 三套配色任选，也认中文：`开心果` / `薄荷` / `樱花` |
+| `rebrand` | `false` | 让标签页标题与图标跟着配色走。默认关闭——先想清楚你是否真的希望皮肤接管标题 |
 
-`rebrand` 关掉时，这个皮肤不会碰 `document.title`，也不会插入自己的 favicon——它只改颜色。
+## 兼容
 
-## 兼容性
+适用于 DeepSeek Harness `0.2.0-rc.2` 起的 0.2.x 线，Web 与桌面端均可。
 
-`engines.dsh`: `>=0.2.0-rc.2 <0.3.0-0 || >=0.2.2-rc.0 <0.3.0-0`
+- 完整的边缘折射依赖 Chromium 的 `feDisplacementMap`。Firefox、Safari 上自动退化为纯 CSS 高光，观感略平，功能不受影响。
+- 只映射颜色令牌，不动结构令牌。即使 DSH 后续改版动了类名、让某处材质失效，配色层依旧成立——不会把界面弄坏。
 
-第二个分支是为预发布版本专门加的：node-semver 只在范围里**某个比较符与该版本 `major.minor.patch` 元组完全一致、且自身带预发布标签**时才放行预发布版，所以 `>=0.2.0-rc.2 <0.3.0` 这种看起来够宽的范围，实际匹配不到 `0.2.2-rc.5`，用户会撞 `ERESOLVE`。宿主升到 `0.2.3-*` 这类新预发布线之后，需要再补一个同形分支。
+## 截图
 
-`@deepseek-ai/schemastery` 声明为 `peerDependencies`（宿主提供实例，避免重复加载），范围 `>=3.0.0 <4.0.0`。
+<!-- 把截图放进 assets/screenshots/ 之后，取消下面这行的注释即可 -->
+<!-- ![三套配色与昼夜双模式](assets/screenshots/01-overview.png) -->
 
-## 构建
+## 反馈
 
-```bash
-node build.mjs   # 生成 lib/，四道自检不过就退出非零
-node test/smoke.mjs   # 用最小 DOM 桩真跑一遍客户端半
-```
+用着不顺手、配色想再调、或者发现某处没被接管——都欢迎开 [issue](https://github.com/charles-fin-leo-mc/dsh-skin-liquid-pistachio/issues) 说一声。
 
-`lib/` 是构建产物，但**随仓库提交**——从 GitHub 源码安装时 `main` 直接指向它，不必在装的时候跑一次构建。改完 `src/` 记得重跑并一起提交。
+## 许可
 
-`build.mjs` 自带四道自检：
-
-1. CSS 大括号配平；
-2. 三套配色的变量键集合完全一致，且每个键都能在 `theme.css` 里找到定义（防串色）；
-3. 生成的客户端 JS 语法可编译；
-4. 真实加载一次宿主半，确认 `schemastery` 可解析、`Config({})` 默认值正确。
-
-`test/smoke.mjs` 不进 npm 包（`files` 未包含 `test/`），只用来在提交前证明「标题跟随配色 / 关闭时不抢标题 / 卸载还原」这几条路径真的跑得通——不需要打开浏览器。
-
-## 已知边界
-
-- SVG 边缘折射依赖 Chromium 的 `feDisplacementMap`；Firefox / Safari 上自动退化为 CSS 高光，观感略平，功能不受影响。
-- 皮肤只重映射颜色令牌，不改任何结构令牌；若 DSH 后续改版动了类名，材质层可能失效，但颜色层不受影响。
-
-## License
-
-MIT
+MIT。拿去改，改得更好看也欢迎提回来。
