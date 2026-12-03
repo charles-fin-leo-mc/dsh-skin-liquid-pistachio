@@ -1,6 +1,11 @@
 <#
   一条命令发版：构建自检 → 冒烟 → 升版本 → 发布 → 校验 registry → 推 GitHub
 
+  注意：npm 从 2027 年 1 月起不再允许「bypass 2FA 的 granular token」直接发布，
+  届时本脚本的发布步骤会失效。长期方案是 .github/workflows/publish.yml 的
+  trusted publishing（打 tag 由 CI 用 OIDC 发布，不需要任何长期密钥）。
+  在那之前，本脚本是能用且最省事的本地发布方式。
+
   用法：
     pwsh scripts/release.ps1                 发布当前版本号（不升）
     pwsh scripts/release.ps1 -Bump patch     先升 patch 再发
