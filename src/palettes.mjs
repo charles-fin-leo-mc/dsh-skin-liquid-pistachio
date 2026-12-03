@@ -69,6 +69,7 @@ export const PALETTES = {
       '--lp-glass-hairline': 'rgba(255, 255, 255, 0.78)',
       '--lp-glass-shadow': '0 10px 30px rgba(18, 74, 120, 0.09), 0 2px 8px rgba(18, 74, 120, 0.04)',
       '--lp-glass-filter': 'blur(10px) saturate(185%) brightness(1.04)',
+      '--lp-glass-filter-strong': 'blur(18px) saturate(160%)',
       '--lp-glass-refract-filter':
         'url(#dsh-liquid-pistachio-refract) blur(1.5px) saturate(190%) brightness(1.04)',
       '--lp-bubble-bg': '#ddf0ff',
@@ -145,6 +146,7 @@ export const PALETTES = {
       '--lp-glass-hairline': 'rgba(167, 209, 255, 0.20)',
       '--lp-glass-shadow': '0 12px 34px rgba(2, 8, 18, 0.52), 0 2px 10px rgba(2, 8, 18, 0.36)',
       '--lp-glass-filter': 'blur(12px) saturate(175%) brightness(1.06)',
+      '--lp-glass-filter-strong': 'blur(18px) saturate(160%)',
       '--lp-glass-refract-filter':
         'url(#dsh-liquid-pistachio-refract) blur(2px) saturate(180%) brightness(1.06)',
       '--lp-bubble-bg': '#14304a',
@@ -226,6 +228,7 @@ export const PALETTES = {
       '--lp-glass-hairline': 'rgba(255, 255, 255, 0.78)',
       '--lp-glass-shadow': '0 10px 30px rgba(122, 32, 84, 0.09), 0 2px 8px rgba(122, 32, 84, 0.04)',
       '--lp-glass-filter': 'blur(10px) saturate(185%) brightness(1.04)',
+      '--lp-glass-filter-strong': 'blur(18px) saturate(160%)',
       '--lp-glass-refract-filter':
         'url(#dsh-liquid-pistachio-refract) blur(1.5px) saturate(190%) brightness(1.04)',
       '--lp-bubble-bg': '#fde6f2',
@@ -302,6 +305,7 @@ export const PALETTES = {
       '--lp-glass-hairline': 'rgba(255, 190, 225, 0.20)',
       '--lp-glass-shadow': '0 12px 34px rgba(10, 4, 14, 0.52), 0 2px 10px rgba(10, 4, 14, 0.36)',
       '--lp-glass-filter': 'blur(12px) saturate(175%) brightness(1.06)',
+      '--lp-glass-filter-strong': 'blur(18px) saturate(160%)',
       '--lp-glass-refract-filter':
         'url(#dsh-liquid-pistachio-refract) blur(2px) saturate(180%) brightness(1.06)',
       '--lp-bubble-bg': '#331f2c',
