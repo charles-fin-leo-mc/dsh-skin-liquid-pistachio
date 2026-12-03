@@ -23,3 +23,5 @@ publish-tmp/
 # 注意：lib/ 不入库的话，从 GitHub 源码安装会缺入口文件（main 指向 lib/index.js）。
 # 所以 lib/ 是随仓库提交的构建产物，改完 src/ 请跑 node build.mjs 并一起提交。
 pack.json
+.npm-token
+.npmrc.publish
