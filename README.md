@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/icon-180.png" width="104" height="104" alt="dsh-skin-liquid-pistachio">
+  <img src="https://raw.githubusercontent.com/charles-fin-leo-mc/dsh-skin-liquid-pistachio/main/assets/icon-180.png" width="104" height="104" alt="dsh-skin-liquid-pistachio">
 </p>
 
 <h1 align="center">液态玻璃 · 马卡龙</h1>
@@ -20,7 +20,7 @@
 > A liquid-glass macaron skin for DeepSeek Harness. Three switchable palettes, dual light and dark, CSS Fresnel highlights plus a real SVG edge-refraction pass.
 
 <p align="center">
-  <img src="assets/screenshots/01-overview-pistachio.png" alt="液态玻璃 · 马卡龙（奶油开心果与蜜瓜）" width="920">
+  <img src="https://raw.githubusercontent.com/charles-fin-leo-mc/dsh-skin-liquid-pistachio/main/assets/screenshots/01-overview-pistachio.png" alt="液态玻璃 · 马卡龙（奶油开心果与蜜瓜）" width="920">
 </p>
 
 ## 三套配色
@@ -87,15 +87,15 @@ dsh --profile desktop plugin add github:charles-fin-leo-mc/dsh-skin-liquid-pista
 
 | 奶油开心果与蜜瓜 | 晴空薄荷桃桃 | 樱花海盐苏打 |
 | :--: | :--: | :--: |
-| <img src="assets/screenshots/01-overview-pistachio.png" width="272"> | <img src="assets/screenshots/02-overview-mint.png" width="272"> | <img src="assets/screenshots/03-overview-sakura.png" width="272"> |
-| <img src="assets/screenshots/05-dark-pistachio.png" width="272"> | <img src="assets/screenshots/06-dark-mint.png" width="272"> | <img src="assets/screenshots/07-dark-sakura.png" width="272"> |
+| <img src="https://raw.githubusercontent.com/charles-fin-leo-mc/dsh-skin-liquid-pistachio/main/assets/screenshots/01-overview-pistachio.png" width="272"> | <img src="https://raw.githubusercontent.com/charles-fin-leo-mc/dsh-skin-liquid-pistachio/main/assets/screenshots/02-overview-mint.png" width="272"> | <img src="https://raw.githubusercontent.com/charles-fin-leo-mc/dsh-skin-liquid-pistachio/main/assets/screenshots/03-overview-sakura.png" width="272"> |
+| <img src="https://raw.githubusercontent.com/charles-fin-leo-mc/dsh-skin-liquid-pistachio/main/assets/screenshots/05-dark-pistachio.png" width="272"> | <img src="https://raw.githubusercontent.com/charles-fin-leo-mc/dsh-skin-liquid-pistachio/main/assets/screenshots/06-dark-mint.png" width="272"> | <img src="https://raw.githubusercontent.com/charles-fin-leo-mc/dsh-skin-liquid-pistachio/main/assets/screenshots/07-dark-sakura.png" width="272"> |
 
 上排白天，下排夜里。深色不是把亮色调暗，是三套各自重新配的一片夜——底色沉下去，玻璃反而更透，高光更亮。
 
 新会话首屏：欢迎页、输入框焦点与边缘折射。
 
 <p align="center">
-  <img src="assets/screenshots/04-empty-sakura.png" alt="新会话首屏" width="820">
+  <img src="https://raw.githubusercontent.com/charles-fin-leo-mc/dsh-skin-liquid-pistachio/main/assets/screenshots/04-empty-sakura.png" alt="新会话首屏" width="820">
 </p>
 
 ## 反馈
