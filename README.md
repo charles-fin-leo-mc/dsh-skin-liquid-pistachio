@@ -45,19 +45,25 @@
 
 ## 安装
 
-应用内：**设置 → 插件 → 添加插件**，搜索 `dsh-skin-liquid-pistachio`。
+应用内：**设置 → 插件 → 添加插件**，把下面这一行粘进输入框，装完点 **立即启用**：
+
+```
+github:charles-fin-leo-mc/dsh-skin-liquid-pistachio
+```
 
 命令行：
 
 ```bash
-dsh plugin --profile web add dsh-skin-liquid-pistachio
+dsh plugin add github:charles-fin-leo-mc/dsh-skin-liquid-pistachio
 ```
 
-桌面端把 `--profile web` 换成 `--profile desktop`。直接从 GitHub 装源码：
+桌面端要指定 profile 的话，把 `--profile` 写在 `dsh` 后面：
 
 ```bash
-dsh plugin --profile web add github:charles-fin-leo-mc/dsh-skin-liquid-pistachio
+dsh --profile desktop plugin add github:charles-fin-leo-mc/dsh-skin-liquid-pistachio
 ```
+
+仓库里带着构建好的 `lib/`，克隆下来就能跑，不需要你本地再编译一遍。
 
 装完**硬刷新**（Ctrl+Shift+R）或重启 dsh。只按 F5 常常不生效——这是 DSH 的资源加载机制，不是皮肤的毛病。
 
@@ -82,6 +88,9 @@ dsh plugin --profile web add github:charles-fin-leo-mc/dsh-skin-liquid-pistachio
 | 奶油开心果与蜜瓜 | 晴空薄荷桃桃 | 樱花海盐苏打 |
 | :--: | :--: | :--: |
 | <img src="assets/screenshots/01-overview-pistachio.png" width="272"> | <img src="assets/screenshots/02-overview-mint.png" width="272"> | <img src="assets/screenshots/03-overview-sakura.png" width="272"> |
+| <img src="assets/screenshots/05-dark-pistachio.png" width="272"> | <img src="assets/screenshots/06-dark-mint.png" width="272"> | <img src="assets/screenshots/07-dark-sakura.png" width="272"> |
+
+上排白天，下排夜里。深色不是把亮色调暗，是三套各自重新配的一片夜——底色沉下去，玻璃反而更透，高光更亮。
 
 新会话首屏：欢迎页、输入框焦点与边缘折射。
 
