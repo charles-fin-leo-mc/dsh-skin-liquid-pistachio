@@ -1,0 +1,63 @@
+{
+  "name": "dsh-skin-liquid-pistachio",
+  "version": "1.2.0",
+  "type": "module",
+  "description": "液态玻璃马卡龙主题：奶油开心果与蜜瓜 / 晴空薄荷桃桃 / 樱花海盐苏打 三套配色可切换，CSS 菲涅尔高光 + Chromium 真实 SVG 边缘折射 + 浅色清新玻璃代码块，含昼夜双模式",
+  "license": "MIT",
+  "author": "山岚",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/charles-fin-leo-mc/dsh-skin-liquid-pistachio.git"
+  },
+  "homepage": "https://github.com/charles-fin-leo-mc/dsh-skin-liquid-pistachio#readme",
+  "bugs": {
+    "url": "https://github.com/charles-fin-leo-mc/dsh-skin-liquid-pistachio/issues"
+  },
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [],
+      "platform": "web"
+    },
+    "compatibility": {
+      "dsh": ">=0.2.0-rc.2 <0.3.0-0 || >=0.2.2-rc.0 <0.3.0-0",
+      "profiles": [
+        "web",
+        "desktop"
+      ]
+    }
+  },
+  "engines": {
+    "dsh": ">=0.2.0-rc.2 <0.3.0-0 || >=0.2.2-rc.0 <0.3.0-0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": ">=3.0.0 <4.0.0"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "theme",
+    "skin",
+    "liquid-glass",
+    "glassmorphism"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test/smoke.mjs"
+  },
+  "files": [
+    "lib",
+    "src",
+    "cordis.patch.yml",
+    "build.mjs"
+  ]
+}

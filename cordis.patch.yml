@@ -1,0 +1,10 @@
+# dsh-skin-liquid-pistachio: 奶油开心果 · 液态玻璃主题
+# config.palette 决定配色方案，可在插件页的设置表单里改：
+#   pistachio = 奶油开心果与蜜瓜（默认）
+#   mint      = 晴空薄荷桃桃
+#   sakura    = 樱花海盐苏打
+- insert:
+    - id: ui-skin-liquid-pistachio
+      name: 'dsh-skin-liquid-pistachio'
+      config:
+        palette: pistachio

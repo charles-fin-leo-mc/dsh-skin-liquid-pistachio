@@ -1,0 +1,8 @@
+# 统一行尾：仓库内一律 LF，避免 Windows 上 autocrlf 造成的假改动
+* text=auto eol=lf
+
+# 二进制
+*.png binary
+*.jpg binary
+*.webp binary
+*.ico binary

@@ -1,0 +1,24 @@
+# 依赖：本机为 link: 挂载，宿主从本目录解析 @deepseek-ai/schemastery，
+# 所以这里只在版本库里忽略 node_modules，不删除磁盘上的目录。
+node_modules/
+.pnpm-store/
+
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+
+.DS_Store
+Thumbs.db
+desktop.ini
+
+.idea/
+.vscode/
+*.swp
+
+# 本地发布用的临时物
+*.tgz
+publish-tmp/
+
+# 注意：lib/ 不入库的话，从 GitHub 源码安装会缺入口文件（main 指向 lib/index.js）。
+# 所以 lib/ 是随仓库提交的构建产物，改完 src/ 请跑 node build.mjs 并一起提交。
