@@ -15,7 +15,7 @@
 
 ---
 
-三套马卡龙配色，昼夜双模式各自成篇。玻璃高光是 CSS 画的，边缘折射是 Chromium 亲自算的——把鼠标移到输入框上，圆角那道边会像真的玻璃一样，把背后的颜色掰弯一点点。
+三套马卡龙配色，昼夜双模式各自成篇。玻璃高光是 CSS 画的，边缘折射是 Chromium 亲自算的——输入框圆角那道边，会把背后的颜色掰弯一点点，一直如此，聚焦时高光再亮一档。
 
 > A liquid-glass macaron skin for DeepSeek Harness. Three switchable palettes, dual light and dark, CSS Fresnel highlights plus a real SVG edge-refraction pass.
 

@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { DEFAULT_PALETTE, PALETTES } from './src/palettes.mjs'
@@ -449,6 +449,67 @@ if (resolvedPalette !== DEFAULT_PALETTE) {
   throw new Error(`Config 默认值异常：${JSON.stringify(resolvedPalette)}`)
 }
 
+// 7. 宿主展示元数据：图标 + locale（标题/描述/详情文档）
+//    这几项错了不会报错，只会让插件页悄悄退回默认图标和英文包名，
+//    所以必须在构建期拦下来。
+const pkgJson = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
+const LANGS = ['en', 'zh']
+const metaKeys = new Set()
+const localeMeta = {}
+
+if (!pkgJson.icon) throw new Error('package.json 缺少 icon 声明')
+const iconPath = join(ROOT, pkgJson.icon)
+if (!existsSync(iconPath)) throw new Error(`图标文件不存在：${pkgJson.icon}`)
+const iconBytes = statSync(iconPath).size
+if (iconBytes > 256 * 1024) throw new Error(`图标超过 256 KiB：${iconBytes} 字节`)
+if (!/\.(png|jpe?g|webp|svg)$/i.test(pkgJson.icon)) throw new Error('图标必须是 png/jpg/jpeg/webp/svg')
+
+for (const lang of LANGS) {
+  const file = join(ROOT, 'locale', `${lang}.json`)
+  if (!existsSync(file)) throw new Error(`缺少 locale/${lang}.json`)
+  const data = JSON.parse(readFileSync(file, 'utf8'))
+  const meta = data.meta
+  if (!meta || typeof meta !== 'object') throw new Error(`locale/${lang}.json 缺少 meta`)
+  for (const field of ['title', 'description']) {
+    if (typeof meta[field] !== 'string' || !meta[field].trim()) {
+      throw new Error(`locale/${lang}.json 的 meta.${field} 必须是非空字符串`)
+    }
+  }
+  if (meta.detail) {
+    if (!meta.detail.endsWith('.md') && !meta.detail.endsWith('.markdown')) {
+      throw new Error(`locale/${lang}.json 的 meta.detail 必须是 .md`)
+    }
+    if (meta.detail.includes('\\') || meta.detail.startsWith('/')) {
+      throw new Error(`locale/${lang}.json 的 meta.detail 必须用 / 且是包内相对路径`)
+    }
+    if (!meta.detail.includes('/')) {
+      throw new Error('meta.detail 必须放在子目录里（根级文档不会带上旁边的图片）')
+    }
+    if (!existsSync(join(ROOT, meta.detail))) {
+      throw new Error(`meta.detail 指向的文件不存在：${meta.detail}`)
+    }
+  }
+  Object.keys(meta).forEach((k) => metaKeys.add(k))
+  localeMeta[lang] = meta
+}
+
+// 各语言的字段必须完全对齐，否则切到另一种语言时会出现字段静默丢失
+for (const lang of LANGS) {
+  const a = Object.keys(localeMeta[lang]).sort().join(',')
+  const b = [...metaKeys].sort().join(',')
+  if (a !== b) throw new Error(`locale/${lang}.json 与其它语言字段不一致：${a} vs ${b}`)
+}
+
+// 声明的资源必须真的会被发出去，否则装到别人机器上就没了
+const filesField = (pkgJson.files ?? []).join(' ')
+for (const needed of ['locale', 'docs']) {
+  if (!filesField.includes(needed)) throw new Error(`package.json files 缺少 ${needed}`)
+}
+if (!filesField.includes('icon')) throw new Error('package.json files 缺少图标路径')
+if (!pkgJson.exports || !pkgJson.exports['./locale/*.json']) {
+  throw new Error('package.json exports 缺少 "./locale/*.json"')
+}
+
 console.log(
   JSON.stringify(
     {
@@ -460,6 +521,10 @@ console.log(
       dswTokensMapped: dswTokens.size,
       paletteVarsDefined: lpVars.size,
       clientBytes: Buffer.byteLength(clientJs, 'utf8'),
+      icon: pkgJson.icon,
+      iconBytes,
+      localeFields: [...metaKeys].sort(),
+      detail: localeMeta.en.detail ?? null,
     },
     null,
     2,

@@ -31,9 +31,14 @@ function Fail($m) { Write-Host "FAIL: $m" -ForegroundColor Red; exit 1 }
 if (-not $Bump -and -not $Version) { Fail '需要 -Bump patch|minor|major 或 -Version x.y.z' }
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Fail 'node 不在 PATH 上' }
 
-# 工作区必须干净，否则 tag 指到的提交和构建产物对不上
-if ((& git status --porcelain)) { Fail '工作区有未提交改动，先处理干净' }
+# 只要求不在别的工作分支上；未提交的改动会被一起收进这次发版提交，
+# 所以把将要提交的内容打出来，避免把临时文件带进去。
 if ((& git rev-parse --abbrev-ref HEAD) -ne 'main') { Fail '不在 main 分支上' }
+$pending = & git status --short
+if ($pending) {
+  Write-Host "`n将要一并提交的改动：" -ForegroundColor Yellow
+  $pending | ForEach-Object { Write-Host "  $_" }
+}
 
 Step '构建自检'
 & node build.mjs | Out-Null
