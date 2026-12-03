@@ -45,25 +45,34 @@
 
 ## 安装
 
-应用内：**设置 → 插件 → 添加插件**，把下面这一行粘进输入框，装完点 **立即启用**：
+应用内：**设置 → 插件 → 添加插件**，输入包名，装完点 **立即启用**：
+
+```
+dsh-skin-liquid-pistachio
+```
+
+国内网络会在 npm 官方源与国内镜像之间自动挑一个通得快的，不需要你手动配镜像。
+
+也可以直接从 GitHub 装，不经过 npm：
 
 ```
 github:charles-fin-leo-mc/dsh-skin-liquid-pistachio
 ```
 
-命令行：
+命令行两种写法都认：
 
 ```bash
+dsh plugin add dsh-skin-liquid-pistachio
 dsh plugin add github:charles-fin-leo-mc/dsh-skin-liquid-pistachio
 ```
 
 桌面端要指定 profile 的话，把 `--profile` 写在 `dsh` 后面：
 
 ```bash
-dsh --profile desktop plugin add github:charles-fin-leo-mc/dsh-skin-liquid-pistachio
+dsh --profile desktop plugin add dsh-skin-liquid-pistachio
 ```
 
-仓库里带着构建好的 `lib/`，克隆下来就能跑，不需要你本地再编译一遍。
+两条路都带着构建好的 `lib/`，不需要你本地再编译一遍。
 
 装完**硬刷新**（Ctrl+Shift+R）或重启 dsh。只按 F5 常常不生效——这是 DSH 的资源加载机制，不是皮肤的毛病。
 

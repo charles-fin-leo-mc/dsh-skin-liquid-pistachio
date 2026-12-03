@@ -523,6 +523,29 @@ body[data-dsh-style-liquid-pistachio] button[class*="primary"]:not(:disabled):ho
     inset 0 1px 0 rgba(255, 255, 255, 0.72);
 }
 
+/* 5.8 插件页吸顶标题条：把宿主的实色封面换成玻璃
+   宿主（dsh-client-ui-plugin-manager 内联样式）给标题条画了一张实色底板，并把它抬到 z-index:2，
+   皮肤的柔光层是 z-index:1，照不进去，于是标题区永远是一块 --dsw-alias-bg-base 平色：
+     .…_pageBar[data-natural]::before{background:var(--dsw-alias-bg-base);height:var(--plugin-header-paint-height)}
+     .…_pageBody>.…_pageBar[data-natural]{position:sticky;z-index:2}
+   底板本来是为了盖住滚动上来的列表，不能直接透掉：静止态走「上实下渐隐」，压缩态整条保持半透，
+   两层都用 backdrop-filter 把底下的内容化成模糊底色，标题条与正文之间的硬接缝随之消失。
+   压缩态底板高度只剩 --plugin-header-compact-height，模糊必须常驻，否则列表文字会从标题底下穿出来。 */
+body[data-dsh-style-liquid-pistachio] [class*="_pageBar"][data-natural]::before {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--lp-bg-base) 94%, transparent) 0%,
+    color-mix(in srgb, var(--lp-bg-base) 70%, transparent) 58%,
+    transparent 100%
+  ) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+
+body[data-dsh-style-liquid-pistachio] [class*="_pageBar"][data-natural][data-compact]::before {
+  background: color-mix(in srgb, var(--lp-bg-base) 84%, transparent) !important;
+}
+
 /* --- 6. 代码块：整块一张玻璃卡片（描边落在容器上，不落在 pre 上） ---
    DSH 原生结构（app.asar 实扫 dsh-web-frontend/dist 得到）：
      div.md-code-block               ← 外框：自带 background + border-radius，无描边
@@ -705,6 +728,16 @@ body[data-dsh-style-liquid-pistachio] .lp-cfg-note {
     --lp-glass-overlay: var(--lp-bg-1) !important;
     --lp-glass-filter: none !important;
     --lp-glass-refract-filter: none !important;
+  }
+
+  /* 5.8 的吸顶标题条是唯一一处写死 backdrop-filter 的规则，绕过了上面的变量降级，
+     必须单独退回实色并关掉模糊。压缩态那条特异性更高（多一个 [data-compact]），
+     所以这里要把两个选择器都列出来，否则压缩时仍是半透。 */
+  body[data-dsh-style-liquid-pistachio] [class*='_pageBar'][data-natural]::before,
+  body[data-dsh-style-liquid-pistachio] [class*='_pageBar'][data-natural][data-compact]::before {
+    background: var(--lp-bg-base) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
   }
 }
 
