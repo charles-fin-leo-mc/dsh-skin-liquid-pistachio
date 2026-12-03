@@ -44,6 +44,11 @@ jobs:
           echo "tag=$TAG package=$PKG"
           test "$TAG" = "$PKG"
 
+      # build.mjs 的第 6 项自检会真正 import lib/index.js，而它 import 了 peer 依赖
+      # @deepseek-ai/schemastery。CI 里没有 node_modules，不装这一步自检必然失败。
+      - name: Install peer dependency for self-checks
+        run: npm install --no-save --no-package-lock @deepseek-ai/schemastery@3
+
       - name: Build self-checks
         run: node build.mjs
 
