@@ -19,6 +19,10 @@
 
 > A liquid-glass macaron skin for DeepSeek Harness. Three switchable palettes, dual light and dark, CSS Fresnel highlights plus a real SVG edge-refraction pass.
 
+<p align="center">
+  <img src="assets/screenshots/01-overview-pistachio.png" alt="液态玻璃 · 马卡龙（奶油开心果与蜜瓜）" width="920">
+</p>
+
 ## 三套配色
 
 | | 配色 | 观感 |
@@ -73,10 +77,17 @@ dsh plugin --profile web add github:charles-fin-leo-mc/dsh-skin-liquid-pistachio
 - 完整的边缘折射依赖 Chromium 的 `feDisplacementMap`。Firefox、Safari 上自动退化为纯 CSS 高光，观感略平，功能不受影响。
 - 只映射颜色令牌，不动结构令牌。即使 DSH 后续改版动了类名、让某处材质失效，配色层依旧成立——不会把界面弄坏。
 
-## 截图
+## 三套配色，一眼看全
 
-<!-- 把截图放进 assets/screenshots/ 之后，取消下面这行的注释即可 -->
-<!-- ![三套配色与昼夜双模式](assets/screenshots/01-overview.png) -->
+| 奶油开心果与蜜瓜 | 晴空薄荷桃桃 | 樱花海盐苏打 |
+| :--: | :--: | :--: |
+| <img src="assets/screenshots/01-overview-pistachio.png" width="272"> | <img src="assets/screenshots/02-overview-mint.png" width="272"> | <img src="assets/screenshots/03-overview-sakura.png" width="272"> |
+
+新会话首屏：欢迎页、输入框焦点与边缘折射。
+
+<p align="center">
+  <img src="assets/screenshots/04-empty-sakura.png" alt="新会话首屏" width="820">
+</p>
 
 ## 反馈
 

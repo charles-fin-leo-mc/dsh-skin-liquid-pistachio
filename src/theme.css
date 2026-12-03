@@ -741,3 +741,19 @@ body[data-dsh-style-liquid-pistachio] [role='tooltip'] [class*='_joined_'] {
 body[data-dsh-style-liquid-pistachio] [role='tooltip'] [class*='_joined_'] [class*='_key_'] {
   background: transparent !important;
 }
+
+/* --- 10. 品牌徽标：深色下补全「反相」 ---
+   结构（实扫 .wtg9ga_brandName 内联 SVG）：
+     <rect ... fill="currentColor">                          ← HARNESS 底板
+     <path ... fill="var(--dsw-alias-label-primary-inverted)"> ← HARNESS 字母
+   我们把 label-primary-inverted 统一映射成白色（按钮上的字要用它），于是深色下
+   currentColor 变成近白、底板跟着变白，白底白字，字就消失了。
+   这里不改那个全局令牌（会连累所有按钮文字），只在品牌徽标内把两者的明暗对调：
+   深色下给浅底板 + 深字母，正好和亮色下的深底白字互为反相。 */
+body[data-dsh-style-liquid-pistachio][data-ds-dark-theme] [class*='brandName'] svg rect[fill='currentColor'] {
+  fill: var(--lp-text-primary) !important;
+}
+
+body[data-dsh-style-liquid-pistachio][data-ds-dark-theme] [class*='brandName'] svg [fill='var(--dsw-alias-label-primary-inverted)'] {
+  fill: var(--lp-bg-base) !important;
+}
