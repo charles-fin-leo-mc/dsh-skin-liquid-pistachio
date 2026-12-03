@@ -7,7 +7,7 @@
   "author": "山岚",
   "repository": {
     "type": "git",
-    "url": "https://github.com/charles-fin-leo-mc/dsh-skin-liquid-pistachio.git"
+    "url": "git+https://github.com/charles-fin-leo-mc/dsh-skin-liquid-pistachio.git"
   },
   "homepage": "https://github.com/charles-fin-leo-mc/dsh-skin-liquid-pistachio#readme",
   "bugs": {
