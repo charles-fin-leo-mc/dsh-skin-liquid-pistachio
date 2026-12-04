@@ -95,8 +95,14 @@ if ($LASTEXITCODE -eq 0 -and $already) { Fail "$ver 已经发布过" }
 
 if ($DryRun) { Step "DryRun：将升到 $ver、提交、打 tag $tag 并推送；到此为止"; exit 0 }
 
-& npm version $ver --no-git-tag-version | Out-Null
-if ($LASTEXITCODE -ne 0) { Fail '写入版本号失败' }
+# 手工已经把版本号改到位时（-Version 与当前一致），npm version 会以
+# "Version not changed" 失败退出，这里直接跳过写入。
+if ($cur -eq $ver) {
+  Write-Host "package.json 已经是 $ver，跳过版本号写入"
+} else {
+  & npm version $ver --no-git-tag-version | Out-Null
+  if ($LASTEXITCODE -ne 0) { Fail '写入版本号失败' }
+}
 
 Step '提交并推送'
 & git add -A
