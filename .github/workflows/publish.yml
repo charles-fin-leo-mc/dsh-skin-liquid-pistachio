@@ -55,5 +55,9 @@ jobs:
       - name: Smoke test
         run: node test/smoke.mjs
 
+      # 语言回归：面板文案必须跟随界面语言，别让中文用户又拿到英文面板
+      - name: Language regression
+        run: node test/language.mjs
+
       - name: Publish
         run: npm publish

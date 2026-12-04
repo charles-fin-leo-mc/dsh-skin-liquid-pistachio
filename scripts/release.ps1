@@ -68,6 +68,10 @@ Step '冒烟测试'
 & node test/smoke.mjs | Out-Null
 if ($LASTEXITCODE -ne 0) { Fail 'test/smoke.mjs 未通过' }
 
+Step '语言回归'
+& node test/language.mjs | Out-Null
+if ($LASTEXITCODE -ne 0) { Fail 'test/language.mjs 未通过' }
+
 Step '确定版本'
 # 版本号先算出来，DryRun 时不去改 package.json（改了会把工作区弄脏）
 $cur = (Get-Content package.json -Raw | ConvertFrom-Json).version
