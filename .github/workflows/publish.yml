@@ -59,5 +59,9 @@ jobs:
       - name: Language regression
         run: node test/language.mjs
 
+      # 壁纸渲染器：小图跑通 + 确定性校验，避免脚本随重构悄悄坏掉
+      - name: Wallpaper renderer
+        run: node test/wallpaper.mjs
+
       - name: Publish
         run: npm publish
