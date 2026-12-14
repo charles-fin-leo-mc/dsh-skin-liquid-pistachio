@@ -1,37 +1,22 @@
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { DEFAULT_PALETTE, PALETTES } from './src/palettes.mjs'
+import { assertClassSelectors, assertExpanded, expandClassSelectors } from './src/class-selectors.mjs'
+import { PALETTE_MARKER, buildPaletteCss } from './src/palette-css.mjs'
+import {
+  DEFAULT_PALETTE,
+  DEFAULT_STYLE,
+  PALETTE_ORDER,
+  PALETTES,
+  STYLE_ORDER,
+  STYLES,
+} from './src/palettes.mjs'
 
 const ROOT = dirname(fileURLToPath(import.meta.url))
 const PLUGIN_ID = 'dsh-skin-liquid-pistachio'
 /** Loader entry id —— 同时是设置命名空间，宿主 name 与客户端 configForms.get 必须都用它。 */
 const ENTRY_ID = 'ui-skin-liquid-pistachio'
 const BODY_DATASET_KEY = 'dshStyleLiquidPistachio'
-const PALETTE_MARKER = '/* --- 8. 无障碍与降低透明度降级 --- */'
-
-/** 把一套扁平变量表渲染成 CSS 声明串。 */
-function declarations(vars) {
-  return Object.entries(vars)
-    .map(([key, value]) => `${key}: ${value};`)
-    .join('\n  ')
-}
-
-/** 生成 mint / sakura 的浅色 + 深色覆盖块（pistachio 默认写在 theme.css 里）。 */
-function buildPaletteCss() {
-  const blocks = []
-  for (const [id, palette] of Object.entries(PALETTES)) {
-    if (id === DEFAULT_PALETTE) continue
-    const base = `body[data-dsh-style-liquid-pistachio][data-lp-palette="${id}"]`
-    blocks.push(
-      `/* 配色：${palette.label}（浅色） */\n${base} {\n  color: ${palette.light['--lp-text-primary']};\n  background-color: ${palette.light['--lp-bg-base']};\n  ${declarations(palette.light)}\n}`,
-    )
-    blocks.push(
-      `/* 配色：${palette.label}（深色） */\n${base}[data-ds-dark-theme] {\n  color: ${palette.dark['--lp-text-primary']};\n  background-color: ${palette.dark['--lp-bg-base']};\n  ${declarations(palette.dark)}\n}`,
-    )
-  }
-  return blocks.join('\n\n')
-}
 
 const themeCssSource = readFileSync(join(ROOT, 'src', 'theme.css'), 'utf8')
 const refractSrc = readFileSync(join(ROOT, 'src', 'refract.js'), 'utf8')
@@ -40,8 +25,19 @@ if (!themeCssSource.includes(PALETTE_MARKER)) {
   throw new Error('theme.css 缺少配色注入锚点：' + PALETTE_MARKER)
 }
 
-const paletteCss = buildPaletteCss()
-const themeCss = themeCssSource.replace(PALETTE_MARKER, `${paletteCss}\n\n${PALETTE_MARKER}`)
+const paletteCss = buildPaletteCss(PALETTES, STYLE_ORDER)
+const injectedCss = themeCssSource.replace(PALETTE_MARKER, `${paletteCss}\n\n${PALETTE_MARKER}`)
+
+// 1.1 选择器守卫：必须在展开之前查（展开后的 [class$="_card"] 是宏的正常产物），
+//     宏必须全部展开，且不允许残留手写的局部名 class*=
+const selectorErrors = assertClassSelectors(injectedCss)
+if (selectorErrors.length) {
+  throw new Error(`选择器守卫失败：\n- ${selectorErrors.join('\n- ')}`)
+}
+
+const themeCss = expandClassSelectors(injectedCss)
+const expandErrors = assertExpanded(themeCss)
+if (expandErrors.length) throw new Error(expandErrors.join('\n'))
 
 // 1. 自检 CSS 大括号配平
 const openBraces = (themeCss.match(/\{/g) || []).length
@@ -53,34 +49,54 @@ if (openBraces !== closeBraces) {
 const dswTokens = new Set(themeCss.match(/--dsw-[a-z0-9-]+/g) || [])
 const lpVars = new Set(themeCss.match(/--lp-[a-z0-9-]+/g) || [])
 
+// 2. 三套色相的键集合必须完全一致（按材质分别校验），且不能与 theme.css 的派生令牌重名
+const styleSets = STYLE_ORDER.map((style) => [style, PALETTES[style]])
+// 只看「源」theme.css 的常驻部分：注入后的文本带色板块，且无障碍降级块本来就要
+// 覆盖 --lp-glass-*（那是 @media 里的 !!important 覆写，不是色板定义）。
+const themeBaseCss = themeCssSource.split('@media')[0]
+const definedInCss = new Set(themeBaseCss.match(/--lp-[a-z0-9-]+(?=\s*:)/g) || [])
+const paletteKeys = new Set()
+
+for (const [style, set] of styleSets) {
+  const union = new Set()
+  for (const palette of Object.values(set)) {
+    for (const mode of ['light', 'dark']) for (const key of Object.keys(palette[mode])) union.add(key)
+  }
+  for (const [id, palette] of Object.entries(set)) {
+    for (const mode of ['light', 'dark']) {
+      const keys = new Set(Object.keys(palette[mode]))
+      const missing = [...union].filter((k) => !keys.has(k))
+      if (missing.length) {
+        throw new Error(`材质 ${style} 配色 ${id}.${mode} 缺少变量（会与同材质其它配色串色）：${missing.join(', ')}`)
+      }
+      for (const key of keys) {
+        paletteKeys.add(key)
+        if (definedInCss.has(key)) {
+          throw new Error(`配色变量 ${key} 同时定义在 theme.css 与色板表里，会造成静默覆盖`)
+        }
+      }
+    }
+  }
+}
+
+// 2.1 每套材质必须覆盖全部色相 id，且色相顺序一致
+for (const style of STYLE_ORDER) {
+  const ids = Object.keys(PALETTES[style])
+  const missing = PALETTE_ORDER.filter((id) => !ids.includes(id))
+  if (missing.length) throw new Error(`材质 ${style} 缺少配色：${missing.join(', ')}`)
+  const extra = ids.filter((id) => !PALETTE_ORDER.includes(id))
+  if (extra.length) throw new Error(`材质 ${style} 出现未登记的配色 id：${extra.join(', ')}`)
+}
+
+// 2.2 引用完整性：theme.css 里 var(--lp-*) 的每个名字都必须被色板或派生令牌定义
+const referenced = new Set([...themeCssSource.matchAll(/var\(\s*(--lp-[a-z0-9-]+)/g)].map((m) => m[1]))
+const undefinedVars = [...referenced].filter((v) => !paletteKeys.has(v) && !definedInCss.has(v))
+if (undefinedVars.length) {
+  throw new Error(`theme.css 引用了未定义的变量：${undefinedVars.join(', ')}`)
+}
+
 // 2. 去掉各模块的 export 关键字，内联进 client factory
 const inline = (source) => source.replace(/export\s+(const|function)\s+/g, '$1 ')
-
-// 3. 校验：三套配色的变量键集合必须完全一致，且都能在 theme.css 里找到定义
-const baseVars = new Set(themeCss.match(/--lp-[a-z0-9-]+(?=\s*:)/g) || [])
-const unionKeys = new Set()
-for (const palette of Object.values(PALETTES)) {
-  for (const mode of ['light', 'dark']) {
-    for (const key of Object.keys(palette[mode])) unionKeys.add(key)
-  }
-}
-for (const [id, palette] of Object.entries(PALETTES)) {
-  for (const mode of ['light', 'dark']) {
-    const keys = new Set(Object.keys(palette[mode]))
-    const missing = [...unionKeys].filter((k) => !keys.has(k))
-    if (missing.length) {
-      throw new Error(`配色 ${id}.${mode} 缺少变量（会与默认色板串色）：${missing.join(', ')}`)
-    }
-    const unknown = [...keys].filter((k) => !baseVars.has(k))
-    if (unknown.length) {
-      throw new Error(`配色 ${id}.${mode} 定义了 theme.css 中不存在的变量：${unknown.join(', ')}`)
-    }
-  }
-}
-const unwritten = [...unionKeys].filter((k) => !baseVars.has(k))
-if (unwritten.length) {
-  throw new Error(`theme.css 默认色板缺少这些变量：${unwritten.join(', ')}`)
-}
 
 const faviconSvg =
   '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">' +
@@ -92,15 +108,12 @@ const faviconSvg =
   '<ellipse cx="12" cy="11" rx="4.5" ry="2.6" transform="rotate(-25 12 11)" fill="#ffffff" fill-opacity="0.55"/>' +
   '</svg>'
 
-const paletteIds = [DEFAULT_PALETTE, ...Object.keys(PALETTES)]
-const paletteDoc = [
-  'pistachio = 奶油开心果与蜜瓜',
-  ...Object.entries(PALETTES).map(([id, p]) => `${id} = ${p.label}`),
-].join('；')
+const paletteDoc = PALETTE_ORDER.map((id) => `${id} = ${PALETTES[DEFAULT_STYLE][id].label} / ${PALETTES.frost[id].label}`).join('；')
+const styleDoc = STYLE_ORDER.map((id) => `${id} = ${STYLES[id].label}`).join('；')
 
 const hostIndexJs = `/**
  * Host loader entry for the browser-only skin plugin.
- * Config 让配色出现在插件页的设置表单里，改完保存即生效。
+ * Config 让「材质 + 配色」出现在插件页的设置表单里，改完保存即生效。
  * 用字符串而不是 union：DSH 的表单渲染对 enum/union 的支持不稳定，
  * 纯字符串任何版本都能编辑，客户端再做别名归一，输入不易出错。
  */
@@ -109,15 +122,25 @@ import z from '@deepseek-ai/schemastery'
 export const name = ${JSON.stringify(ENTRY_ID)}
 
 export const Config = z.object({
+  style: z
+    .string()
+    .default(${JSON.stringify(DEFAULT_STYLE)})
+    .volatile()
+    .description(${JSON.stringify(`材质 —— ${STYLE_ORDER.join(' / ')}。含义：${styleDoc}。也接受中文别名：清透 / 水光 / 液态玻璃 / 奶油 / 磨砂。改动即时生效，无需重载插件。`)}),
   palette: z
     .string()
     .default(${JSON.stringify(DEFAULT_PALETTE)})
     .volatile()
-    .description(${JSON.stringify(`配色方案 —— ${paletteIds.join(' / ')}。含义：${paletteDoc}。也接受中文别名：开心果 / 薄荷 / 樱花。`)}),
+    .description(${JSON.stringify(`配色方案 —— ${PALETTE_ORDER.join(' / ')}。同一 id 在两种材质下是同族色相的两套取色纪律：${paletteDoc}。也接受中文别名：青瓷 / 燕麦 / 海盐 / 冰川 / 雾樱 / 芋泥。改动即时生效。`)}),
+  refraction: z
+    .boolean()
+    .default(false)
+    .volatile()
+    .description(${JSON.stringify('强制开启输入卡边缘折射（默认关）。关闭时跟随材质：清透水光默认开启，奶油磨砂默认关闭（纯磨砂、无文字重影）。改成开启会强制把奶油磨砂的输入卡也退回半透晶透底并接上 Chromium 的 SVG 位移折射。改动即时生效，但需要 Chromium 环境。')}),
   rebrand: z
     .boolean()
     .default(false)
-    .description(${JSON.stringify('接管浏览器标签页标题与图标（默认关闭）。关闭时不动 DSH 原有标题：同时开多个窗口仍能靠标题区分。开启后标题与图标会跟随当前配色变化。改动此项需重新加载插件才生效。')}),
+    .description(${JSON.stringify('接管浏览器标签页标题与图标（默认关闭）。关闭时不动 DSH 原有标题：同时开多个窗口仍能靠标题区分。开启后标题与图标会跟随当前材质与配色变化。改动此项需重新加载插件才生效。')}),
 })
 
 /** 客户端半负责全部视觉；宿主半只声明配置。 */
@@ -137,50 +160,137 @@ const clientJs = `window.__ModuleLoader__.load({
     const THEME_CSS = ${JSON.stringify(themeCss)};
     const SHEET_ID = ${JSON.stringify(`${PLUGIN_ID}/theme.css`)};
     const FAVICON_TEMPLATE = ${JSON.stringify(faviconSvg)};
-    const PALETTE_IDS = ${JSON.stringify(paletteIds)};
+    const STYLE_IDS = ${JSON.stringify(STYLE_ORDER)};
+    const PALETTE_IDS = ${JSON.stringify(PALETTE_ORDER)};
+    const STYLE_META = ${JSON.stringify(
+      STYLE_ORDER.map((id) => ({
+        id,
+        label: STYLES[id].label,
+        labelEn: STYLES[id].labelEn,
+        title: STYLES[id].titleZh,
+        titleEn: STYLES[id].titleEn,
+        hint: STYLES[id].hint,
+        hintEn: STYLES[id].hintEn,
+        dot: STYLES[id].dot,
+      })),
+    )};
+    const PALETTE_META = ${JSON.stringify(
+      Object.fromEntries(
+        STYLE_ORDER.map((style) => [
+          style,
+          PALETTE_ORDER.map((id) => ({
+            id,
+            label: PALETTES[style][id].label,
+            labelEn: PALETTES[style][id].labelEn,
+            dot: PALETTES[style][id].dot,
+          })),
+        ]),
+      ),
+    )};
+    const STYLE_ALIASES = ${JSON.stringify({
+      crystal: 'crystal',
+      clear: 'crystal',
+      liquid: 'crystal',
+      glass: 'crystal',
+      清透: 'crystal',
+      水光: 'crystal',
+      清透水光: 'crystal',
+      液态玻璃: 'crystal',
+      晶透: 'crystal',
+      frost: 'frost',
+      macaron: 'frost',
+      milk: 'frost',
+      matte: 'frost',
+      奶油: 'frost',
+      磨砂: 'frost',
+      奶油磨砂: 'frost',
+      毛玻璃: 'frost',
+      马卡龙: 'frost',
+    })};
     const PALETTE_ALIASES = ${JSON.stringify({
       pistachio: 'pistachio',
       开心果: 'pistachio',
       奶绿: 'pistachio',
-      mint: 'mint',
-      薄荷: 'mint',
-      薄荷桃桃: 'mint',
-      sakura: 'sakura',
-      樱花: 'sakura',
-      樱花海盐苏打: 'sakura',
+      燕麦: 'pistachio',
+      燕麦开心果: 'pistachio',
+      oat: 'pistachio',
+      青瓷: 'pistachio',
+      青瓷水光: 'pistachio',
+      porcelain: 'pistachio',
+      mist: 'mist',
+      mint: 'mist',
+      薄荷: 'mist',
+      海盐: 'mist',
+      雾蓝: 'mist',
+      海盐雾蓝: 'mist',
+      冰川: 'mist',
+      冰川海盐: 'mist',
+      glacier: 'mist',
+      taro: 'taro',
+      sakura: 'taro',
+      樱花: 'taro',
+      奶樱: 'taro',
+      芋泥: 'taro',
+      奶樱芋泥: 'taro',
+      雾樱: 'taro',
+      雾樱水晶: 'taro',
     })};
 
     ${inline(refractSrc)}
 
     /** 品牌接管（标题 + favicon）默认关闭：皮肤不该默认抢用户的标签页标题。 */
     let rebrandOn = false;
+    /** 强制开启折射。false 时跟随材质：清透水光开、奶油磨砂关。 */
+    let forcedRefract = false;
+    /** 当前材质（决定折射默认值与标题后缀）。 */
+    let styleNow = ${JSON.stringify(DEFAULT_STYLE)};
+    /** 折射引擎的清理函数；null 表示当前没挂。 */
+    let disposeRefract = null;
     let faviconLink = null;
+
+    function normalizeStyle(value) {
+      if (typeof value !== "string") return null;
+      const key = value.trim();
+      const lower = key.toLowerCase();
+      return STYLE_ALIASES[lower] || STYLE_ALIASES[key] || (STYLE_IDS.indexOf(lower) >= 0 ? lower : null);
+    }
 
     function normalizePalette(value) {
       if (typeof value !== "string") return null;
-      const key = value.trim().toLowerCase();
-      if (PALETTE_ALIASES[key]) return PALETTE_ALIASES[key];
-      const zh = PALETTE_ALIASES[value.trim()];
-      if (zh) return zh;
-      return PALETTE_IDS.includes(key) ? key : null;
+      const key = value.trim();
+      const lower = key.toLowerCase();
+      return PALETTE_ALIASES[lower] || PALETTE_ALIASES[key] || (PALETTE_IDS.indexOf(lower) >= 0 ? lower : null);
+    }
+
+    function currentStyleId() {
+      return document.body.dataset.lpStyle || STYLE_IDS[0];
     }
 
     function currentPaletteId() {
-      return document.body.dataset.lpPalette || PALETTE_IDS[0];
+      return document.body.dataset.lpPalette || ${JSON.stringify(DEFAULT_PALETTE)};
     }
 
-    function paletteMeta(id) {
-      for (let i = 0; i < PALETTE_META.length; i += 1) {
-        if (PALETTE_META[i].id === id) return PALETTE_META[i];
+    function styleMeta(id) {
+      for (let i = 0; i < STYLE_META.length; i += 1) {
+        if (STYLE_META[i].id === id) return STYLE_META[i];
       }
-      return PALETTE_META[0];
+      return STYLE_META[0];
     }
 
-    /** 标题与 favicon 都跟着当前配色走，切薄荷/樱花时不会还挂着开心果的名字与配色。 */
+    function paletteMeta(styleId, paletteId) {
+      const list = PALETTE_META[styleId] || PALETTE_META[STYLE_IDS[0]];
+      for (let i = 0; i < list.length; i += 1) {
+        if (list[i].id === paletteId) return list[i];
+      }
+      return list[0];
+    }
+
+    /** 标题与 favicon 跟着「材质 + 配色」走。 */
     function applyBranding() {
-      const meta = paletteMeta(currentPaletteId());
-      document.title =
-        detectLang() === "en" ? meta.labelEn + " · Liquid Glass" : meta.label + " · 液态玻璃";
+      const style = styleNow;
+      const meta = paletteMeta(style, currentPaletteId());
+      const suffix = detectLang() === "en" ? styleMeta(style).titleEn : styleMeta(style).title;
+      document.title = meta.label + " · " + suffix;
       if (faviconLink) {
         const svg = FAVICON_TEMPLATE.split("__C1__").join(meta.dot[0]).split("__C2__").join(meta.dot[1]);
         faviconLink.href = "data:image/svg+xml;utf8," + encodeURIComponent(svg);
@@ -188,12 +298,44 @@ const clientJs = `window.__ModuleLoader__.load({
     }
 
     function applyPalette(requested) {
-      const id = normalizePalette(requested);
-      if (!id || id === PALETTE_IDS[0]) {
-        delete document.body.dataset.lpPalette;
-      } else {
-        document.body.dataset.lpPalette = id;
+      const id = normalizePalette(requested) || ${JSON.stringify(DEFAULT_PALETTE)};
+      document.body.dataset.lpPalette = id;
+      if (rebrandOn) applyBranding();
+    }
+
+    /** 折射：强制开关为真、或材质是清透水光时才挂引擎。 */
+    function wantsRefraction() {
+      return forcedRefract === true || styleNow === "crystal";
+    }
+
+    /**
+     * 挂载/卸载折射引擎。幂等：重复调用不会叠第二套 SVG 滤镜。
+     * 顺序要点：先给 body 打 data-lp-refract="on"（奶油磨砂要靠它切半透底），
+     * 再挂引擎——反过来的话引擎算完贴图，卡片还是奶白底，折光看不出来。
+     */
+    function syncRefraction() {
+      var want = wantsRefraction();
+      if (want && disposeRefract === null) {
+        document.body.dataset.lpRefract = "on";
+        try {
+          disposeRefract = mountLiquidRefraction() || function () {};
+        } catch (error) {
+          disposeRefract = function () {};
+        }
+      } else if (!want && disposeRefract !== null) {
+        try {
+          disposeRefract();
+        } catch (error) {}
+        disposeRefract = null;
+        delete document.body.dataset.lpRefract;
       }
+    }
+
+    function applyStyle(requested) {
+      const id = normalizeStyle(requested) || ${JSON.stringify(DEFAULT_STYLE)};
+      styleNow = id;
+      document.body.dataset.lpStyle = id;
+      syncRefraction();
       if (rebrandOn) applyBranding();
     }
 
@@ -218,9 +360,8 @@ const clientJs = `window.__ModuleLoader__.load({
 
     /**
      * 语言必须跟着界面走，不能算一次就钉死：
-     * DSH 的静态页面写死 <html lang="en">，真正的语言由 locale 服务稍后改写成 zh-CN，
-     * 而插件模块初始化早于这次改写。在模块作用域取一次，中文界面也会永久显示英文。
-     * 所以这里改成渲染期读取，并同时监听 locale 订阅、lang 属性与浏览器语言变化。
+     * DSH 静态页写死 <html lang="en">，真正的语言由 locale 服务稍后改写，
+     * 插件模块初始化早于这次改写。所以这里渲染期读取，并同时监听两路变化。
      */
     function useLang() {
       var pair = react.useState(detectLang);
@@ -258,16 +399,20 @@ const clientJs = `window.__ModuleLoader__.load({
 
     const STRINGS = {
       zh: {
-        title: "配色方案",
-        hint: "点选即写入插件配置并立即应用到界面；也可在下面的原始配置里直接改 palette 字段。",
+        material: "材质",
+        materialHint: "点选即切换材质层与折射默认值；也可以直接在下面的原始配置里改 style 字段。",
+        palette: "配色",
+        paletteHint: "同一色相在两种材质下各有一套取色：清透水光是低荧光纯度，奶油磨砂是低饱和莫兰迪。",
         unavailable: "配置命名空间不可用，请重新装载插件后再试。",
         loading: "读取中…",
         saved: "已保存",
         failed: "保存失败，请重试",
       },
       en: {
-        title: "Palette",
-        hint: "Click to write the plugin config and apply it right away. You can also edit the palette field in the raw config below.",
+        material: "Material",
+        materialHint: "Pick a material to swap the glass layer and the refraction default. You can also edit the style field in the raw config below.",
+        palette: "Palette",
+        paletteHint: "Each hue carries two colour disciplines: pure low-fluorescence for Crystal, muted Morandi for Frost.",
         unavailable: "Config namespace unavailable. Reload the plugin and try again.",
         loading: "Loading…",
         saved: "Saved",
@@ -280,17 +425,8 @@ const clientJs = `window.__ModuleLoader__.load({
       return pack[key] || STRINGS.zh[key];
     }
 
-    const PALETTE_LABEL_EN = ${JSON.stringify({ pistachio: 'Pistachio & Cantaloupe', mint: 'Mint Peach', sakura: 'Sakura Sea Salt' })};
-
-    const PALETTE_META = ${JSON.stringify([
-      { id: DEFAULT_PALETTE, label: '奶油开心果与蜜瓜', dot: ['#10b981', '#ff9f68'] },
-      ...Object.entries(PALETTES).map(([id, p]) => ({ id, label: p.label, dot: p.dot })),
-    ])}.map(function (item) {
-      return Object.assign({}, item, { labelEn: PALETTE_LABEL_EN[item.id] || item.label });
-    });
-
-    /** 插件页「配置」区：三选一的配色卡片，写入即生效。 */
-    function PaletteSection(props) {
+    /** 插件页「配置」区：材质 + 配色两组卡片，写入即生效。 */
+    function ConfigSection(props) {
       const scope = props.scope;
       const [snapshot, setSnapshot] = react.useState(function () {
         return scope.getSnapshot();
@@ -317,62 +453,105 @@ const clientJs = `window.__ModuleLoader__.load({
       const ready = snapshot.status === "ready" && snapshot.value !== undefined;
       if (!ready) return h("p", { className: "lp-cfg-hint" }, t("loading", lang));
 
-      const active = normalizePalette(snapshot.value.palette) || PALETTE_IDS[0];
+      const activeStyle = normalizeStyle(snapshot.value.style) || ${JSON.stringify(DEFAULT_STYLE)};
+      const activePalette = normalizePalette(snapshot.value.palette) || ${JSON.stringify(DEFAULT_PALETTE)};
+      const styles = STYLE_META;
+      const palettes = PALETTE_META[activeStyle] || PALETTE_META[STYLE_IDS[0]];
+      const activeStyleMeta = styleMeta(activeStyle);
 
-      function choose(id) {
+      function choose(field, id) {
         if (busy) return;
         setBusy(true);
         setNote(null);
+        if (field === "style") applyStyle(id);
+        else applyPalette(id);
         const revision = snapshot.revision;
         const write =
           typeof scope.mutate === "function"
-            ? scope.mutate([{ op: "set", path: ["palette"], value: id }], revision)
-            : scope.set("palette", id);
+            ? scope.mutate([{ op: "set", path: [field], value: id }], revision)
+            : scope.set(field, id);
         Promise.resolve(write).then(
           function () {
             setBusy(false);
             setSnapshot(scope.getSnapshot());
-            applyPalette(id);
             setNote(t("saved", lang));
           },
           function () {
             setBusy(false);
             setSnapshot(scope.getSnapshot());
+            const snap = scope.getSnapshot();
+            if (snap && snap.status === "ready" && snap.value) {
+              applyStyle(snap.value.style);
+              applyPalette(snap.value.palette);
+            }
             setNote(t("failed", lang));
           },
+        );
+      }
+
+      function chip(id, label, dot, active, onClick) {
+        return h(
+          "button",
+          {
+            key: id,
+            type: "button",
+            disabled: busy,
+            className: "lp-cfg-chip" + (active ? " is-active" : ""),
+            onClick: onClick,
+          },
+          h("span", {
+            className: "lp-cfg-dot",
+            style: { background: "linear-gradient(135deg, " + dot[0] + " 0%, " + dot[1] + " 100%)" },
+          }),
+          h("span", null, label),
         );
       }
 
       return h(
         "div",
         { className: "lp-cfg" },
-        h("div", { className: "lp-cfg-title" }, t("title", lang)),
-        h("div", { className: "lp-cfg-hint" }, t("hint", lang)),
         h(
           "div",
-          { className: "lp-cfg-row" },
-          PALETTE_META.map(function (item) {
-            return h(
-              "button",
-              {
-                key: item.id,
-                type: "button",
-                disabled: busy,
-                className: "lp-cfg-chip" + (active === item.id ? " is-active" : ""),
-                onClick: function () {
-                  choose(item.id);
+          { className: "lp-cfg-group" },
+          h("div", { className: "lp-cfg-title" }, t("material", lang)),
+          h("div", { className: "lp-cfg-hint" }, t("materialHint", lang)),
+          h(
+            "div",
+            { className: "lp-cfg-row" },
+            styles.map(function (item) {
+              return chip(
+                item.id,
+                lang === "en" ? item.labelEn : item.label,
+                item.dot,
+                activeStyle === item.id,
+                function () {
+                  choose("style", item.id);
                 },
-              },
-              h("span", {
-                className: "lp-cfg-dot",
-                style: {
-                  background:
-                    "linear-gradient(135deg, " + item.dot[0] + " 0%, " + item.dot[1] + " 100%)",
+              );
+            }),
+          ),
+          h("div", { className: "lp-cfg-hint" }, lang === "en" ? activeStyleMeta.hintEn : activeStyleMeta.hint),
+        ),
+        h(
+          "div",
+          { className: "lp-cfg-group" },
+          h("div", { className: "lp-cfg-title" }, t("palette", lang)),
+          h("div", { className: "lp-cfg-hint" }, t("paletteHint", lang)),
+          h(
+            "div",
+            { className: "lp-cfg-row" },
+            palettes.map(function (item) {
+              return chip(
+                item.id,
+                lang === "en" ? item.labelEn : item.label,
+                item.dot,
+                activePalette === item.id,
+                function () {
+                  choose("palette", item.id);
                 },
-              }),
-              h("span", null, lang === "en" ? item.labelEn : item.label),
-            );
-          }),
+              );
+            }),
+          ),
         ),
         note ? h("div", { className: "lp-cfg-note" }, note) : null,
       );
@@ -388,17 +567,21 @@ const clientJs = `window.__ModuleLoader__.load({
       if (!forms || typeof forms.get !== "function") return;
       const scope = forms.get(${JSON.stringify(ENTRY_ID)});
 
-      // 配置一旦就绪就把配色同步到 body，并持续跟随设置文档变化（volatile 字段原地生效，不重启插件）
+      // 配置一旦就绪就把材质/配色同步到 body，并持续跟随设置文档变化
       const syncFromScope = function () {
         const snap = scope.getSnapshot();
-        if (snap && snap.status === "ready" && snap.value) applyPalette(snap.value.palette);
+        if (snap && snap.status === "ready" && snap.value) {
+          styleNow = normalizeStyle(snap.value.style) || ${JSON.stringify(DEFAULT_STYLE)};
+          applyStyle(styleNow);
+          applyPalette(snap.value.palette);
+        }
       };
       syncFromScope();
       if (typeof scope.subscribe === "function") {
         const off = scope.subscribe(syncFromScope);
         ctx.effect(() => () => {
           if (typeof off === "function") off();
-        }, "ui-skin-liquid-pistachio: 配色订阅");
+        }, "ui-skin-liquid-pistachio: 配置订阅");
       }
 
       // whileServed：命名空间在设置文档就绪前不注册，避免渲染出「不可用」占位
@@ -407,7 +590,7 @@ const clientJs = `window.__ModuleLoader__.load({
           return ctx.slots.register(
             { name: "plugins.bundle.config", key: ${JSON.stringify(PLUGIN_ID)} },
             function (props) {
-              return h(PaletteSection, Object.assign({}, props, { scope: scope }));
+              return h(ConfigSection, Object.assign({}, props, { scope: scope }));
             },
           );
         });
@@ -441,12 +624,16 @@ const clientJs = `window.__ModuleLoader__.load({
       }
 
       // volatile 字段在运行时是句柄，普通字段是值：两种都兼容
-      let rawPalette = config ? config.palette : undefined;
-      if (rawPalette && typeof rawPalette === "object" && typeof rawPalette.get === "function") {
-        rawPalette = rawPalette.get();
+      function readField(name) {
+        var raw = config ? config[name] : undefined;
+        if (raw && typeof raw === "object" && typeof raw.get === "function") return raw.get();
+        return raw;
       }
-      rebrandOn = !!(config && config.rebrand === true);
-      applyPalette(rawPalette);
+
+      rebrandOn = readField("rebrand") === true;
+      forcedRefract = readField("refraction") === true;
+      applyStyle(readField("style"));
+      applyPalette(readField("palette"));
       mountConfigSection(ctx);
 
       if (rebrandOn) {
@@ -456,11 +643,16 @@ const clientJs = `window.__ModuleLoader__.load({
         applyBranding();
       }
 
-      const disposeRefract = mountLiquidRefraction();
-
       ctx.effect(() => () => {
-        disposeRefract();
+        if (disposeRefract) {
+          try {
+            disposeRefract();
+          } catch (error) {}
+          disposeRefract = null;
+        }
+        delete body.dataset.lpStyle;
         delete body.dataset.lpPalette;
+        delete body.dataset.lpRefract;
         delete body.dataset.${BODY_DATASET_KEY};
         if (ownsStyle && styleTag) styleTag.remove();
         if (faviconLink) {
@@ -469,8 +661,10 @@ const clientJs = `window.__ModuleLoader__.load({
         }
         if (rebrandOn) document.title = originalTitle;
         rebrandOn = false;
+        forcedRefract = false;
+        styleNow = ${JSON.stringify(DEFAULT_STYLE)};
         localeFace = null;
-      }, "ui-skin-liquid-pistachio: 奶油开心果液态玻璃皮肤");
+      }, "ui-skin-liquid-pistachio: 液态玻璃皮肤");
     }
 
     exports.apply = apply;
@@ -483,11 +677,11 @@ const clientJs = `window.__ModuleLoader__.load({
 // 4. 自检生成的 JS 语法（client 无 import，可直接编译校验）
 new Function(clientJs)
 
-// 5. 宿主半自检：必须声明 Config 且覆盖全部配色 id
+// 5. 宿主半自检：必须声明 Config 且覆盖全部材质与配色 id
 if (!hostIndexJs.includes('export const Config')) throw new Error('宿主半缺少 Config 导出')
-for (const id of paletteIds) {
+for (const id of [...STYLE_ORDER, ...PALETTE_ORDER]) {
   if (!hostIndexJs.includes(id)) {
-    throw new Error(`宿主 Config 缺少配色选项：${id}`)
+    throw new Error(`宿主 Config 缺少选项：${id}`)
   }
 }
 
@@ -498,13 +692,13 @@ writeFileSync(join(ROOT, 'lib', 'client.js'), clientJs, 'utf8')
 // 6. 真正加载一次宿主半，确认 schemastery 依赖可解析、默认值能跑通
 const { Config } = await import(pathToFileURL(join(ROOT, 'lib', 'index.js')).href)
 const resolvedDefault = Config({})
-// volatile 字段解析出来是句柄，按句柄取值再比对默认值
-const resolvedPalette =
-  resolvedDefault.palette && typeof resolvedDefault.palette.get === 'function'
-    ? resolvedDefault.palette.get()
-    : resolvedDefault.palette
-if (resolvedPalette !== DEFAULT_PALETTE) {
-  throw new Error(`Config 默认值异常：${JSON.stringify(resolvedPalette)}`)
+const readHandle = (value) =>
+  value && typeof value === 'object' && typeof value.get === 'function' ? value.get() : value
+if (readHandle(resolvedDefault.style) !== DEFAULT_STYLE) {
+  throw new Error(`Config 默认材质异常：${JSON.stringify(readHandle(resolvedDefault.style))}`)
+}
+if (readHandle(resolvedDefault.palette) !== DEFAULT_PALETTE) {
+  throw new Error(`Config 默认配色异常：${JSON.stringify(readHandle(resolvedDefault.palette))}`)
 }
 
 // 7. 宿主展示元数据：图标 + locale（标题/描述/详情文档）
@@ -573,11 +767,13 @@ console.log(
     {
       ok: true,
       pluginId: PLUGIN_ID,
-      palettes: [DEFAULT_PALETTE + ' (默认)', ...Object.keys(PALETTES)],
-      configDefault: resolvedDefault.palette,
+      styles: STYLE_ORDER,
+      palettes: PALETTE_ORDER,
+      configDefault: { style: readHandle(resolvedDefault.style), palette: readHandle(resolvedDefault.palette) },
       cssBracesBalanced: openBraces,
       dswTokensMapped: dswTokens.size,
-      paletteVarsDefined: lpVars.size,
+      lpVarsDefined: lpVars.size,
+      classMacros: (themeCss.match(/_card"?|:is\(\[class\$=/g) || []).length,
       clientBytes: Buffer.byteLength(clientJs, 'utf8'),
       icon: pkgJson.icon,
       iconBytes,
@@ -588,4 +784,3 @@ console.log(
     2,
   ),
 )
-

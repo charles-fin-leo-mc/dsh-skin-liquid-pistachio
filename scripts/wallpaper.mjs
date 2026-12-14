@@ -17,14 +17,14 @@
  * 用法：
  *   node scripts/wallpaper.mjs                          # 三套配色，3840×2160
  *   node scripts/wallpaper.mjs --size 2560x1440
- *   node scripts/wallpaper.mjs --palette sakura --out E:/tmp
+ *   node scripts/wallpaper.mjs --palette taro --out E:/tmp
  */
 
 import { deflateSync } from 'node:zlib'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { DEFAULT_PALETTE, PALETTES } from '../src/palettes.mjs'
+import { DEFAULT_STYLE, PALETTES } from '../src/palettes.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -32,48 +32,33 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 let widthInt = 0
 let heightInt = 0
 
-/** 默认配色（变量写在 theme.css 里），这里取它浅色模式的关键色 */
-const PISTACHIO = {
-  label: '奶油开心果与蜜瓜',
-  accent: '#10b981',
-  warm: '#ff9f68',
-  butter: '#ffef9f',
-  cool: '#96ebf5',
-  base: '#f5fbf7',
-}
-
 const args = parseArgs(process.argv.slice(2))
 const size = parseSize(args.size || '3840x2160')
 const outDir = resolve(args.out || join(ROOT, 'assets', 'wallpapers'))
 const only = args.palette ? String(args.palette).toLowerCase() : null
 
-const palettes = [
-  palette({ ...PISTACHIO, id: DEFAULT_PALETTE }),
-  ...Object.entries(PALETTES).map(([id, p]) => palette(ofPalette(id, p))),
-]
+/** 壁纸跟着默认材质（清透水光）的三套色相走，主色与底色直接取自皮肤色板。 */
+const palettes = Object.entries(PALETTES[DEFAULT_STYLE]).map(([id, p]) =>
+  tonal({ id, label: p.label, accent: p.light['--lp-primary'], base: p.light['--lp-bg-base'] }),
+)
 
-function ofPalette(id, p) {
-  const light = p.light
-  return {
-    id,
-    label: p.label,
-    accent: light['--lp-primary'],
-    warm: light['--lp-melon'],
-    butter: light['--lp-orb-butter'],
-    cool: light['--lp-orb-mint'],
-    base: light['--lp-bg-base'],
-  }
-}
-
-function palette(src) {
+/**
+ * 壁纸只认「主色 + 底色」两个真值，其余三阶全部由主色向白 / 底色混合得到，
+ * 和 CSS 里 color-mix 派生装饰色是同一套思路。
+ * 这样配色表只维护一个色相，壁纸不会再冒出第二个撞色色相（旧版取的是蜜瓜橙和奶油黄）。
+ */
+function tonal(src) {
+  const accent = rgb(src.accent)
+  const base = rgb(src.base)
+  const white = [1, 1, 1]
   return {
     id: src.id,
     label: src.label,
-    accent: rgb(src.accent),
-    warm: rgb(src.warm),
-    butter: rgb(src.butter),
-    cool: rgb(src.cool),
-    base: rgb(src.base),
+    accent,
+    warm: mix3(accent, white, 0.42),
+    butter: mix3(accent, white, 0.68),
+    cool: mix3(accent, base, 0.55),
+    base,
   }
 }
 

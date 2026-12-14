@@ -122,7 +122,7 @@ async function boot(options) {
 
   const harness = makeReact()
   const scope = {
-    getSnapshot: () => ({ status: 'ready', value: { palette: 'pistachio' }, revision: 0 }),
+    getSnapshot: () => ({ status: 'ready', value: { style: 'crystal', palette: 'pistachio' }, revision: 0 }),
     subscribe: () => () => {},
     mutate: () => Promise.resolve(),
     set: () => Promise.resolve(),
@@ -153,7 +153,7 @@ async function boot(options) {
     },
   }
 
-  exportsObj.apply(ctx, { palette: 'pistachio', rebrand: false })
+  exportsObj.apply(ctx, { style: 'crystal', palette: 'pistachio', rebrand: false })
   if (!capturedComponent) throw new Error('配置区组件没有注册')
 
   function collectText(node, acc) {
@@ -197,30 +197,32 @@ async function boot(options) {
 {
   const app = await boot({ htmlLang: 'en', localeActive: 'zh' })
   const text = app.render()
-  checkIncludes('locale=zh 时标题中文', text, '配色方案')
-  checkIncludes('locale=zh 时开心果文案中文', text, '奶油开心果与蜜瓜')
-  checkIncludes('locale=zh 时樱花文案中文', text, '樱花海盐苏打')
-  check('locale=zh 时不出英文名', text.indexOf('Sakura Sea Salt'), -1)
+  checkIncludes('locale=zh 时材质标题中文', text, '材质')
+  checkIncludes('locale=zh 时配色标题中文', text, '配色')
+  checkIncludes('locale=zh 时材质名中文', text, '清透水光')
+  checkIncludes('locale=zh 时青瓷水光文案中文', text, '青瓷水光')
+  checkIncludes('locale=zh 时雾樱水晶文案中文', text, '雾樱水晶')
+  check('locale=zh 时不出英文名', text.indexOf('Porcelain Mint'), -1)
 }
 
 // --- 用例 2：没有 locale 服务（老版本 DSH），<html lang> 稍后才被改写成 zh-CN ---
 {
   const app = await boot({ htmlLang: 'en', localeActive: undefined })
   const first = app.render()
-  checkIncludes('改写前先按文档语言渲染英文', first, 'Palette')
+  checkIncludes('改写前先按文档语言渲染英文', first, 'Material')
   app.setHtmlLang('zh-CN')
   const after = app.render()
-  checkIncludes('lang 改变后重渲染成中文', after, '配色方案')
-  checkIncludes('lang 改变后配色名也中文', after, '晴空薄荷桃桃')
+  checkIncludes('lang 改变后重渲染成中文', after, '配色')
+  checkIncludes('lang 改变后配色名也中文', after, '冰川海盐')
 }
 
 // --- 用例 3：英文界面必须保持英文 ---
 {
   const app = await boot({ htmlLang: 'en', localeActive: 'en' })
   const text = app.render()
-  checkIncludes('locale=en 时标题英文', text, 'Palette')
-  checkIncludes('locale=en 时配色名英文', text, 'Pistachio & Cantaloupe')
-  check('locale=en 时不给中文名', text.indexOf('奶油开心果与蜜瓜'), -1)
+  checkIncludes('locale=en 时标题英文', text, 'Material')
+  checkIncludes('locale=en 时配色名英文', text, 'Porcelain Mint')
+  check('locale=en 时不给中文名', text.indexOf('青瓷水光'), -1)
 }
 
 if (failures.length) {

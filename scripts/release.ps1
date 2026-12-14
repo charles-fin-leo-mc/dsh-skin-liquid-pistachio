@@ -68,6 +68,10 @@ Step '冒烟测试'
 & node test/smoke.mjs | Out-Null
 if ($LASTEXITCODE -ne 0) { Fail 'test/smoke.mjs 未通过' }
 
+Step '选择器回归'
+& node test/selectors.mjs | Out-Null
+if ($LASTEXITCODE -ne 0) { Fail 'test/selectors.mjs 未通过' }
+
 Step '语言回归'
 & node test/language.mjs | Out-Null
 if ($LASTEXITCODE -ne 0) { Fail 'test/language.mjs 未通过' }
@@ -106,7 +110,7 @@ if ($cur -eq $ver) {
 
 Step '提交并推送'
 & git add -A
-& git -c user.name="山岚" -c user.email="charles-fin-leo-mc@users.noreply.github.com" commit -q -m "release: $tag"
+& git -c user.name="charles-fin-leo-mc" -c user.email="charles-fin-leo-mc@users.noreply.github.com" commit -q -m "release: $tag"
 if (-not (Invoke-Git @('push', 'origin', 'main'))) { Fail 'git push 失败（直连与系统代理都不通）' }
 
 Step "打 tag $tag 并推送（触发 CI 发布）"

@@ -1,26 +1,30 @@
-# 液态玻璃壁纸（代码生成）
+# 奶油毛玻璃壁纸（代码生成）
 
 三张 3840×2160 壁纸，配色直接来自皮肤色板，**全部由代码算出来**，不是出图模型生成的。
 
 | 文件 | 配色 | 取色来源 |
 | --- | --- | --- |
-| `liquid-pistachio-3840x2160.jpg` | 奶油开心果与蜜瓜 | `src/theme.css`：`#10b981` `#ff9f68` `#ffef9f` `#96ebf5` |
-| `liquid-mint-3840x2160.jpg` | 晴空薄荷桃桃 | `src/palettes.mjs` mint：`#2b9af3` `#7cf0d6` `#ff7eb3` `#ffe89e` |
-| `liquid-sakura-3840x2160.jpg` | 樱花海盐苏打 | `src/palettes.mjs` sakura：`#e05297` `#6b7bff` `#ffb8d9` `#ffe3a3` |
+| `liquid-pistachio-3840x2160.jpg` | 燕麦开心果 | `src/theme.css`：`#4c9678` / `#f7f8f4` |
+| `liquid-mist-3840x2160.jpg` | 海盐雾蓝 | `src/palettes.mjs` mist：`#5285b5` / `#f6f8fb` |
+| `liquid-taro-3840x2160.jpg` | 奶樱芋泥 | `src/palettes.mjs` taro：`#c47694` / `#faf6f8` |
+
+每张只取「主色 + 底色」两个真值，另外三阶由主色向白或底色混合得到——和皮肤 CSS 里 `color-mix` 派生装饰色是同一套逻辑，所以壁纸和界面不会各说各话。
+
+壁纸里那几块玻璃走的是皮肤**可选折射档位**（`refraction: true`）的视觉语言：奶白底上浮着一层带边缘折光的壳。皮肤默认那档纯磨砂不靠折光立起来，两者不冲突——壁纸负责远看的气质，界面负责近看的干净。
 
 ## 怎么生成
 
 ```bash
 node scripts/wallpaper.mjs                                # 三套配色，3840×2160
 node scripts/wallpaper.mjs --size 2560x1440                # 换分辨率
-node scripts/wallpaper.mjs --palette sakura --out ./tmp    # 只出一张
+node scripts/wallpaper.mjs --palette taro --out ./tmp      # 只出一张
 ```
 
-零依赖，纯 Node 标准库（`node:zlib` 编 PNG）。4K 一张约 5 秒。改了色板重新跑一遍即可，构图、光影会跟着配色自动重算。
+零依赖，纯 Node 标准库（`node:zlib` 编 PNG）。4K 一张约 6 秒。改了色板重新跑一遍即可，构图、光影会跟着配色自动重算。
 
 ## 为什么是代码算的
 
-渲染管线和皮肤 CSS 里的液态玻璃是同一套逻辑：
+渲染管线和皮肤 CSS 是同一套逻辑：
 
 1. **背景层**：奶白到配色的径向渐变 + 超柔色斑 + 两三条斜向柔光带 + 低频噪声。没有这一层，后面的折射什么都折射不出来，玻璃就会像贴纸。
 2. **玻璃层**：圆角矩形 / 圆的 SDF 求内外与法线；法线方向 × 边缘厚度 = 折射偏移，R/G/B 分别按 1.0 / 1.045 / 1.1 倍偏移采样同一张快照 —— 轮廓上自然长出棱镜色散。

@@ -55,6 +55,11 @@ jobs:
       - name: Smoke test
         run: node test/smoke.mjs
 
+      # 选择器回归：宏展开、两种类名命名、兄弟类不误伤。build.mjs 里也有守卫，
+      # 但那是构建期断言，这条是行为层回归，缺了就算「改了宏没人验」。
+      - name: Selector regression
+        run: node test/selectors.mjs
+
       # 语言回归：面板文案必须跟随界面语言，别让中文用户又拿到英文面板
       - name: Language regression
         run: node test/language.mjs

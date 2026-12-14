@@ -1,5 +1,5 @@
 // 临时冒烟测试：用最小 DOM 桩真跑一遍 lib/client.js 的 apply / 配置 / 清理路径。
-// 不是视觉验证，只证明新加的 rebrand 分支、配色切换与卸载清理没有运行时错误。
+// 不是视觉验证，只证明材质切换、配色切换、折射默认值、branding 与卸载清理没有运行时错误。
 import { PALETTES } from '../src/palettes.mjs'
 
 const headChildren = []
@@ -95,54 +95,76 @@ function makeCtx() {
   }
 }
 
-const sakura = PALETTES.sakura
-const sakuraDot0 = sakura.dot[0]
+const taroFrost = PALETTES.frost.taro
+const taroFrostDot0 = taroFrost.dot[0]
 
-// --- 用例 1：rebrand 开启 + 樱花配色 ---
+// --- 用例 1：rebrand 开启 + 奶油磨砂 + 奶樱芋泥 ---
 {
   const ctx = makeCtx()
-  exportsObj.apply(ctx, { palette: 'sakura', rebrand: true })
-  check('开启 rebrand 后标题跟随配色', doc.title, '樱花海盐苏打 · 液态玻璃')
-  check('配色属性写入 body', doc.body.dataset.lpPalette, 'sakura')
+  exportsObj.apply(ctx, { style: 'frost', palette: 'taro', rebrand: true })
+  check('开启 rebrand 后标题跟随材质与配色', doc.title, '奶樱芋泥 · 奶油毛玻璃')
+  check('材质属性写入 body', doc.body.dataset.lpStyle, 'frost')
+  check('配色属性写入 body', doc.body.dataset.lpPalette, 'taro')
 
   const link = headChildren.filter((n) => n.tagName === 'LINK').pop()
   if (!link) failures.push('favicon: 没有插入 <link rel=icon>')
   const svg = link ? decodeURIComponent(link.href) : ''
-  const dotOk = svg.indexOf(sakuraDot0) !== -1
-  if (!dotOk) failures.push(`favicon: 渐变首色应为 ${sakuraDot0}`)
-  console.log(`${dotOk ? 'PASS' : 'FAIL'}  favicon 渐变首色 -> ${sakuraDot0}`)
+  const dotOk = svg.indexOf(taroFrostDot0) !== -1
+  if (!dotOk) failures.push(`favicon: 渐变首色应为 ${taroFrostDot0}`)
+  console.log(`${dotOk ? 'PASS' : 'FAIL'}  favicon 渐变首色 -> ${taroFrostDot0}`)
 
   ctx.runDispose()
   check('卸载后标题还原', doc.title, 'DSH 原标签页标题')
   check('卸载后 favicon 移除', link ? link.removed : false, true)
+  check('卸载后材质属性清除', doc.body.dataset.lpStyle, undefined)
   check('卸载后配色属性清除', doc.body.dataset.lpPalette, undefined)
 }
 
-// --- 用例 2：rebrand 关闭（默认）+ 薄荷配色 ---
+// --- 用例 2：cream 材质默认不挂折射 ---
 {
   headChildren.length = 0
   const ctx = makeCtx()
-  exportsObj.apply(ctx, { palette: 'mint', rebrand: false })
-  check('关闭 rebrand 时标题不动', doc.title, 'DSH 原标签页标题')
-  check('关闭 rebrand 时不插入 favicon', headChildren.filter((n) => n.tagName === 'LINK').length, 0)
-  check('配色仍正常切换', doc.body.dataset.lpPalette, 'mint')
+  exportsObj.apply(ctx, { style: 'frost', palette: 'mist' })
+  check('磨砂材质默认不开启折射', doc.body.dataset.lpRefract, undefined)
+  check('配色仍正常切换', doc.body.dataset.lpPalette, 'mist')
   ctx.runDispose()
 }
 
-// --- 用例 3：默认配色（开心果）应清掉 palette 属性 ---
+// --- 用例 3：清透水光默认挂上折射 ---
+// A 方案的招牌就是边缘折光，所以 style=crystal 时 body 上必须有 data-lp-refract="on"，
+// 引擎本身在非 Chromium 环境会自己降级（这里正好是 Node 桩）。
 {
   const ctx = makeCtx()
-  exportsObj.apply(ctx, { palette: 'pistachio', rebrand: true })
-  check('默认配色不写 palette 属性', doc.body.dataset.lpPalette, undefined)
-  check('默认配色标题', doc.title, '奶油开心果与蜜瓜 · 液态玻璃')
+  exportsObj.apply(ctx, { style: 'crystal', palette: 'pistachio' })
+  check('清透水光默认开启折射', doc.body.dataset.lpRefract, 'on')
+  ctx.runDispose()
+  check('卸载后折射标清除', doc.body.dataset.lpRefract, undefined)
+}
+
+// --- 用例 4：refraction:true 强制给磨砂材质开折射 ---
+{
+  const ctx = makeCtx()
+  exportsObj.apply(ctx, { style: 'frost', palette: 'pistachio', refraction: true })
+  check('强制折射时磨砂材质也开', doc.body.dataset.lpRefract, 'on')
   ctx.runDispose()
 }
 
-// --- 用例 4：中文别名 ---
+// --- 用例 5：中文别名（材质 + 配色） ---
 {
   const ctx = makeCtx()
-  exportsObj.apply(ctx, { palette: '薄荷', rebrand: true })
-  check('中文别名 薄荷 -> mint', doc.body.dataset.lpPalette, 'mint')
+  exportsObj.apply(ctx, { style: '清透', palette: '海盐', rebrand: true })
+  check('中文别名 清透 -> crystal', doc.body.dataset.lpStyle, 'crystal')
+  check('中文别名 海盐 -> mist', doc.body.dataset.lpPalette, 'mist')
+  check('材质 A 的配色名跟着材质走', doc.title, '冰川海盐 · 液态玻璃')
+  ctx.runDispose()
+}
+
+// --- 用例 6：非法值退回默认组合 ---
+{
+  const ctx = makeCtx()
+  exportsObj.apply(ctx, { style: '不存在的材质', palette: '不存在的配色' })
+  check('非法材质退回 crystal', doc.body.dataset.lpStyle, 'crystal')
+  check('非法配色退回 pistachio', doc.body.dataset.lpPalette, 'pistachio')
   ctx.runDispose()
 }
 
@@ -151,4 +173,3 @@ if (failures.length) {
   process.exit(1)
 }
 console.log('\n全部用例通过')
-

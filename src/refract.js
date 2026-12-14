@@ -75,6 +75,8 @@ function makeDisplacementMap(width, height, radius, bezel) {
 }
 
 function createSvgFilterHost() {
+  /* 冒烟测试与 SSR 环境没有 createElementNS，直接放弃增强层、退回纯 CSS 玻璃。 */
+  if (typeof document.createElementNS !== 'function') return null
   const ns = 'http://www.w3.org/2000/svg'
   const svg = document.createElementNS(ns, 'svg')
   svg.id = SVG_HOST_ID
@@ -103,6 +105,8 @@ function createSvgFilterHost() {
   const feDisp = document.createElementNS(ns, 'feDisplacementMap')
   feDisp.setAttribute('in', 'SourceGraphic')
   feDisp.setAttribute('in2', 'displacement_map')
+  /* 位移幅度与折射带沿用 1.3 的 26 / 22：这一对数值是那版「玻璃会掰弯底下文字」
+     的手感来源，v1.4 只换色，不重新调参。 */
   feDisp.setAttribute('scale', '26')
   feDisp.setAttribute('xChannelSelector', 'R')
   feDisp.setAttribute('yChannelSelector', 'G')
@@ -121,8 +125,11 @@ function createSvgFilterHost() {
  * 若未来版本改名再回退到从 textarea / contenteditable 向上查找圆角卡片。
  */
 function findComposerCard() {
+  /* 局部名边界：DSH 0.3.x 的类名是 `hash_card`，0.2.x 是 `_card_ee5_8`，
+     三选一才能同时命中、又不把 `_cardWorkspaceTrigger` 当成卡片。 */
+  const word = (name) => `:is([class$="_${name}"], [class*="_${name} "], [class*="_${name}_"])`
   const direct = document.querySelector(
-    '[class*="_composerSeat"] [class*="_card"], [class*="_composerHero"] [class*="_card"]',
+    `[class*="_composerSeat"] ${word('card')}, [class*="_composerHero"] ${word('card')}`,
   )
   if (direct instanceof HTMLElement) {
     const r = direct.getBoundingClientRect()
@@ -177,7 +184,7 @@ function findComposerCard() {
  * 挂载液态玻璃折射引擎，返回清理函数。
  */
 export function mountLiquidRefraction() {
-  if (typeof document === 'undefined') return () => {}
+  if (typeof document === 'undefined' || !document.body) return () => {}
 
   const chromium = isChromiumEngine()
   const prefersReduced =
@@ -204,6 +211,7 @@ export function mountLiquidRefraction() {
     lastW = w
     lastH = h
     const br = parseFloat(window.getComputedStyle(el).borderTopLeftRadius) || 20
+    /* bezel 是折射带的宽度，1.3 用 22：边缘一圈约 22px 的水晶折光。 */
     const dataUrl = makeDisplacementMap(w, h, br, 22)
     if (!dataUrl) return
 

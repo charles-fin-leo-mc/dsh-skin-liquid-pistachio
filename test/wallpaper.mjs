@@ -12,10 +12,10 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const script = join(ROOT, 'scripts', 'wallpaper.mjs')
 
 function render(outDir) {
-  execFileSync(process.execPath, [script, '--size', '320x180', '--palette', 'sakura', '--out', outDir], {
+  execFileSync(process.execPath, [script, '--size', '320x180', '--palette', 'taro', '--out', outDir], {
     stdio: 'ignore',
   })
-  const file = join(outDir, 'liquid-sakura-320x180.png')
+  const file = join(outDir, 'liquid-taro-320x180.png')
   const bytes = readFileSync(file)
   return { file, bytes }
 }

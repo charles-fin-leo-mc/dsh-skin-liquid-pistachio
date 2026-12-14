@@ -1,7 +1,11 @@
-Three macaron palettes, each with its own light and dark. Switch colors without a restart: pick a card under **Configuration** below and it takes effect at once.
+Two materials, three hues each, light and dark. Switch material or palette from the **Config** section — no reload needed.
 
-- **Glass only where glass belongs.** Bubbles, cards and code blocks each carry their own material; the composer is where the eye lands, and its rounded edge bends the color behind it — always on, a touch brighter when focused.
-- **Every palette has its own night.** Dark is not the light theme dimmed; each palette gets a separate night of its own, a deeper base and brighter highlights.
-- **Follows the system.** Honors reduced transparency and reduced motion; layout, radii and type stay exactly as DSH ships them.
+- **Liquid Crystal (default).** The glass is colourless: only white/charcoal fills, with the colour coming from the canvas behind. The card edge is a translucent white rim plus a 1px mirror highlight on top, and the shadow is a neutral cool drop rather than a tinted glow. The canvas keeps two adjacent-hue corner lights (≤30° apart) over a 155° monochrome base, so the whole window has one light direction.
+- **Edge refraction.** The composer hooks Chromium's SVG displacement filter by default (scale 26 / bezel 22, the feel shipped in 1.3). The card's white is dialled down to 0.46 with a 1.6px haze, so the text scrolling underneath stays legible and gets bent along the rim; more white or more blur and it collapses into a grey smear. Dark focus swaps the rim for a translucent primary border so it never flashes white at night.
+- **Soft Macaron Frost.** High-milk frosted glass over a full-screen milk-foam canvas: text behind the composer is just a soft silhouette, with **zero ghosting**. Refraction is off unless you force it in Config, which drops the card back to a translucent crystal fill.
+- **One hue per palette.** Bubbles, inline code, scrollbars, selection and button glaze are all derived from the primary colour; the only second hue is an accent used in the faintest corner glow (≤5%).
+- **Both class-name schemes match.** DSH 0.3.x compiles CSS modules to `hash_local`, 0.2.x to `_local_hash_line`. The skin expands a build-time `[class*="@card"]` macro to three boundary-safe forms, so both schemes hit and sibling classes (`_triggerLabel`) are never stained.
+- **Layout untouched.** Only colours and materials change: radii, font sizes, spacing, focus rings and overlays stay as DSH ships them. The sidebar and app frame never get `backdrop-filter`; `--dsw-alias-bg-layer-1` stays opaque; the atmosphere layer fades out over the top 44px to clear the Windows caption buttons.
+- **Follows the system.** Respects "reduce transparency" and "reduce motion": glass falls back to solid fills, the atmosphere stops moving and the refraction engine is torn down.
 
-Hard refresh (Ctrl+Shift+R) or restart dsh once after installing. Full notes and screenshots: [GitHub repository](https://github.com/charles-fin-leo-mc/dsh-skin-liquid-pistachio).
+Hard-reload (Ctrl+Shift+R) or restart dsh after installing. Full notes and screenshots live in the [GitHub repo](https://github.com/charles-fin-leo-mc/dsh-skin-liquid-pistachio).
