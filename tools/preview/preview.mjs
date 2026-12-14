@@ -149,9 +149,9 @@ body {
 .md th, .md td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
 .md th { color: var(--dsw-alias-label-secondary); font-weight: 600; }
 .md blockquote { margin: 14px 0; padding: 8px 14px; border-radius: 0 8px 8px 0; }
-.md .md-code-block { margin: 14px 0; overflow: hidden; }
-.md .banner { display: flex; justify-content: space-between; padding: 7px 12px; font-size: 12px; color: var(--dsw-alias-label-tertiary); background: var(--dsw-alias-markdown-code-block-banner); }
-.md pre { margin: 0; padding: 12px 14px; font-family: Consolas, "Cascadia Mono", monospace; font-size: 12.5px; line-height: 1.6; overflow: hidden; }
+.md .md-code-block, .lp-compact .md-code-block { margin: 14px 0; overflow: hidden; }
+.md .banner, .lp-compact .banner { display: flex; justify-content: space-between; padding: 7px 12px; font-size: 12px; color: var(--dsw-alias-label-tertiary); background: var(--dsw-alias-markdown-code-block-banner); }
+.md pre, .lp-compact pre { margin: 0; padding: 12px 14px; font-family: Consolas, "Cascadia Mono", monospace; font-size: 12.5px; line-height: 1.6; overflow: hidden; }
 /* composer 栈：任务队列条（QueueDock）在上、输入座位在下。
    任务条是 _composerSeat 的兄弟，不是卡片里的东西——夹具必须保留这层拓扑，
    否则「按座位范围给所有 button 上胶囊」这类越界会看不出来。 */
@@ -220,23 +220,29 @@ body {
   color: var(--dsw-alias-label-primary);
 }
 
-/* —— 浮层：「/」菜单挂在卡片里的 overlayAnchor，向上弹出 ——
-   拓扑照 MenuView/MenuSurface：外层 .surface 定位，内层 .material 吃
-   --dsw-menu-surface-fill / --dsw-menu-backdrop-filter，行是 button.item。 */
+/* —— 浮层：拓扑照 MenuSurface ——
+   外壳带 .surface（定位 + 原生 elevation 描边变量），直接子层 .material 吃
+   --dsw-menu-surface-fill / --dsw-menu-backdrop-filter，行是 button.item。
+   两个变体分别对应 0.3.x 里皮肤按 role 抓会脱靶的两种真实形态：
+     「/」指令（MenuView）：外壳没有 role，role="listbox" 在内层 .viewport 上；
+     模型选择（ModelSelect）：钻进模型/档位列表后外壳 role="group"，内层 .groups 才是 role="menu"。 */
 .lp-overlay-anchor { position: absolute; inset: 0; pointer-events: none; }
 .lp-menu {
-  position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); z-index: 100;
-  padding: 4px; display: flex; flex-direction: column;
+  position: absolute; left: 0; bottom: calc(100% + 4px); z-index: 100;
+  width: 276px; padding: 4px; display: flex; flex-direction: column;
   border-radius: 14px; isolation: isolate; pointer-events: auto;
   --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
-  box-shadow: 0 16px 40px rgba(16, 30, 34, 0.16);
+  box-shadow: 0 12px 32px rgba(16, 30, 34, 0.18);
 }
+.lp-menu.right { left: auto; right: 0; width: 248px; }
 .lp-menu-material {
   position: absolute; inset: 0; z-index: -1; border-radius: inherit;
   /* 兜底值就是 DSH 原生值，改前基线才不会因为变量缺失而「变透明」 */
   background: var(--dsw-menu-surface-fill, rgba(252, 253, 254, 0.7));
   backdrop-filter: var(--dsw-menu-backdrop-filter, blur(40px) saturate(150%));
 }
+.lp-menu-viewport,
+.lp-menu-groups { display: flex; flex-direction: column; min-height: 0; }
 .lp-menu-item {
   display: flex; align-items: center; gap: 8px; width: 100%;
   min-height: 34px; padding: 6px 8px; border: none; border-radius: 8px;
@@ -250,7 +256,34 @@ body {
   font-size: 11px; line-height: 16px; font-weight: 500;
 }
 
-/* —— 思考过程（.compact）：宿主自己会把它降成 13px 灰字、pre 继承字色 —— */
+/* 分组吸顶条：只有吸住时才有底（宿主 .heading[data-stuck]） */
+.lp-group-heading {
+  position: sticky; top: 0; z-index: 1; padding: 4px 7px 2px;
+  color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 16px; font-weight: 500;
+}
+.lp-group-heading[data-stuck] { background: var(--dsw-alias-menu-group-header-fill); }
+
+/* —— 思考过程：宿主结构是 AssistantMarkdown 的 .body > .reasoning ——
+   容器原生完全透明、直接落在画布上；折叠时定高 24px，展开后标题条吸顶且自己铺画布色。 */
+.lp-msg-body { display: flex; flex-direction: column; gap: 16px; }
+.lp-reasoning { display: flex; flex-direction: column; }
+.lp-reasoning-head {
+  position: sticky; top: 0; z-index: 1; height: 24px;
+  display: flex; align-items: center; gap: 6px;
+  background: var(--dsw-alias-bg-base);
+  font-size: var(--dsh-content-font-size-secondary, 13px);
+  line-height: 20px; color: var(--dsw-alias-label-secondary);
+}
+.lp-reasoning-head .sep {
+  width: 2px; height: 2px; margin: 0 8px; border-radius: 1px;
+  background: var(--dsw-alias-label-caption);
+}
+.lp-think-body { padding: 4px 0 4px 22px; min-width: 0; }
+
+/* —— 用量条：TurnUsagePanel 里那个同名的 .reasoning 标签（xXe6ja_reasoning）—— */
+.lp-usage { display: flex; align-items: center; gap: 14px; margin: 0 0 12px; font-size: 12px; color: var(--dsw-alias-label-tertiary); }
+
+/* —— 思考正文（.compact）：宿主自己会把它降成 13px 灰字、pre 继承字色 —— */
 .lp-compact { font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-tertiary); }
 .lp-compact :not(pre) > code {
   background: transparent; border: 0; padding: 0 3px; border-radius: 4px;
@@ -277,6 +310,11 @@ const CLS = {
   toBottom: 'V4vHZW_toBottom',
   overlayAnchor: 'pQ7mK_overlayAnchor',
   compact: 'Mk9cZa_compact',
+  surface: 'Sb7fQa_surface',
+  material: 'Sb7fQa_material',
+  body: 'xMeOpW_body',
+  reasoning: 'xMeOpW_reasoning',
+  usageReasoning: 'xXe6ja_reasoning',
   headerActions: 'an3WzG_headerActions',
   headerUtilities: 'an3WzG_headerUtilities',
   dock: 'F07MqG_dock',
@@ -343,23 +381,29 @@ function markup({ dark, style, paletteId, focus }) {
     </div>
     <div class="scroll"><div class="chat">
       <div class="meta">已完成，用时 20 秒 ⌄</div>
-      <p class="md">已完成。在 <code>demo-a.txt</code> 里写入三行并读回，内容与写入结果完全一致；随后用 <a href="#">Get-ChildItem</a> 列目录，当前目录下只有这一个文件。</p>
-      <div class="md">
-        <h2>写入后读回的内容</h2>
-        <table><thead><tr><th>行号</th><th>内容</th><th>字节</th></tr></thead>
-        <tbody><tr><td>1</td><td>第一行：这是 demo-a.txt 的第一行。</td><td>117（全文件）</td></tr>
-        <tr><td>2</td><td>第二行：测试写入与读回是否一致。</td><td>—</td></tr></tbody></table>
-        <div class="md-code-block"><div><div class="banner" data-code-block-banner><span>代码块</span><span>⧉</span></div></div><div data-code-block-content><pre><code>Mode   LastWriteTime        Length Name
+      <div class="lp-usage"><span>21 tok/s</span><span>上下文 38%</span><span class="${CLS.usageReasoning}">推理 1.2k</span></div>
+      <div class="lp-msg-body ${CLS.body}">
+        <p class="md">已完成。在 <code>demo-a.txt</code> 里写入三行并读回，内容与写入结果完全一致；随后用 <a href="#">Get-ChildItem</a> 列目录，当前目录下只有这一个文件。</p>
+        <div class="lp-reasoning ${CLS.reasoning}" data-expanded>
+          <div class="lp-reasoning-head"><span>∧</span><span>思考</span><span class="sep"></span><span>已思考 12 秒</span></div>
+          <div class="lp-think-body lp-compact ${CLS.compact}">
+            <p>先把 <code>P_gen</code> 与 <code>N</code> 卡对齐，再核对 <code>S_neck</code> 的量级是否合理。</p>
+            <div class="md-code-block"><div><div class="banner" data-code-block-banner><span>代码块</span><span>⧉</span></div></div><div data-code-block-content><pre><code>gen = pool["P_gen*"]
+assert gen is not None</code></pre></div></div>
+          </div>
+        </div>
+        <div class="md">
+          <h2>写入后读回的内容</h2>
+          <table><thead><tr><th>行号</th><th>内容</th><th>字节</th></tr></thead>
+          <tbody><tr><td>1</td><td>第一行：这是 demo-a.txt 的第一行。</td><td>117（全文件）</td></tr>
+          <tr><td>2</td><td>第二行：测试写入与读回是否一致。</td><td>—</td></tr></tbody></table>
+          <div class="md-code-block"><div><div class="banner" data-code-block-banner><span>代码块</span><span>⧉</span></div></div><div data-code-block-content><pre><code>Mode   LastWriteTime        Length Name
 ----   -------------        ------ ----
 -a---  2026/12/3 11:09:37    117 demo-a.txt</code></pre></div></div>
-        <blockquote>写入与读回各走一次文件系统，三行文本、总长 117 字节，没有 BOM 差异。</blockquote>
+          <blockquote>写入与读回各走一次文件系统，三行文本、总长 117 字节，没有 BOM 差异。</blockquote>
+        </div>
       </div>
       <div class="bubble ${CLS.bubble}" data-bubble>把刚才那段脚本再精简一点，别用 -Force。</div>
-      <div class="lp-compact ${CLS.compact}">
-        <p>先把 <code>P_gen</code> 与 <code>N</code> 卡对齐，再核对 <code>S_neck</code> 的量级是否合理。</p>
-        <div class="md-code-block"><div><div class="banner" data-code-block-banner><span>代码块</span><span>⧉</span></div></div><div data-code-block-content><pre><code>gen = pool["P_gen*"]
-assert gen is not None</code></pre></div></div>
-      </div>
     </div></div>
     <div class="behind"><div class="behind-inner">
       <p>写入完成后我又核了一遍目录，确认只有这一个文件，没有多出来的临时件。</p>
@@ -381,12 +425,24 @@ assert gen is not None</code></pre></div></div>
       <div class="composer-seat-x ${CLS.seat}" data-composer-seat>
         <div class="composer-card-x ${CLS.card}" data-composer-card>
         ${MENU_ON ? `<div class="lp-overlay-anchor ${CLS.overlayAnchor}" data-composer-overlay>
-          <div class="lp-menu" role="menu">
-            <div class="lp-menu-material"></div>
-            <div class="lp-menu-heading">指令</div>
-            <button class="lp-menu-item active" type="button"><span>◈</span><span>新建文件</span><span class="alias">/new</span></button>
-            <button class="lp-menu-item" type="button"><span>◈</span><span>读取文件</span><span class="alias">/read</span></button>
-            <button class="lp-menu-item" type="button"><span>◈</span><span>运行命令</span><span class="alias">/run</span></button>
+          <div class="lp-menu ${CLS.surface}">
+            <div class="lp-menu-material ${CLS.material}"></div>
+            <div class="lp-menu-viewport" role="listbox">
+              <div class="lp-menu-heading">指令</div>
+              <button class="lp-menu-item active" type="button"><span>◈</span><span>新建文件</span><span class="alias">/new</span></button>
+              <button class="lp-menu-item" type="button"><span>◈</span><span>读取文件</span><span class="alias">/read</span></button>
+              <button class="lp-menu-item" type="button"><span>◈</span><span>运行命令</span><span class="alias">/run</span></button>
+            </div>
+          </div>
+          <div class="lp-menu right ${CLS.surface}" role="group">
+            <div class="lp-menu-material ${CLS.material}"></div>
+            <div class="lp-menu-groups" role="menu">
+              <div class="lp-menu-heading">模型</div>
+              <button class="lp-menu-item active" role="menuitemradio" aria-checked="true" type="button"><span>◈</span><span>DeepSeek V4.1 Flash</span></button>
+              <button class="lp-menu-item" role="menuitemradio" aria-checked="false" type="button"><span>◈</span><span>DeepSeek V4.1</span></button>
+              <div class="lp-group-heading" data-stuck>推理档位</div>
+              <button class="lp-menu-item" role="menuitemradio" aria-checked="false" type="button"><span>◈</span><span>High</span><span class="alias">默认</span></button>
+            </div>
           </div>
         </div>` : ''}
         ${
