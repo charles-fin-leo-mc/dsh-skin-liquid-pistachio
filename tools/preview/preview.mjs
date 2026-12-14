@@ -36,6 +36,9 @@ const ONLY_STYLE = (argValue('--style') || '').toLowerCase()
 const ONLY_PALETTE = (argValue('--palette') || '').toLowerCase()
 const REFRACT_FORCED = process.argv.includes('--refract')
 const REFRACT_OFF = process.argv.includes('--no-refract')
+/** 默认把那层「/ 指令菜单」画出来——它是「工具栏胶囊误伤菜单行」的唯一现场；
+   出仓库截图时用 --no-menu 关掉，免得每张图都顶着一个展开的菜单。 */
+const MENU_ON = !process.argv.includes('--no-menu')
 
 function argValue(flag) {
   const i = process.argv.indexOf(flag)
@@ -178,6 +181,7 @@ body {
 .dock-header .count { flex: auto; font-size: 13px; font-weight: 500; line-height: 24px; }
 .dock-header .chev { color: var(--dsw-alias-label-tertiary); }
 .composer-card-x { max-width: 860px; margin: 0 auto; border-radius: 22px; padding: 14px 16px 10px; }
+.composer-card-x { position: relative; }
 .composer-card-x .ph { color: var(--dsw-alias-label-tertiary); font-size: 14px; padding: 2px 2px 16px; }
 .ph-input {
   display: block; width: 100%; margin: 0 0 16px; padding: 2px; border: 0; outline: 0; resize: none;
@@ -215,6 +219,45 @@ body {
   display: flex; align-items: center; justify-content: center;
   color: var(--dsw-alias-label-primary);
 }
+
+/* —— 浮层：「/」菜单挂在卡片里的 overlayAnchor，向上弹出 ——
+   拓扑照 MenuView/MenuSurface：外层 .surface 定位，内层 .material 吃
+   --dsw-menu-surface-fill / --dsw-menu-backdrop-filter，行是 button.item。 */
+.lp-overlay-anchor { position: absolute; inset: 0; pointer-events: none; }
+.lp-menu {
+  position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); z-index: 100;
+  padding: 4px; display: flex; flex-direction: column;
+  border-radius: 14px; isolation: isolate; pointer-events: auto;
+  --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
+  box-shadow: 0 16px 40px rgba(16, 30, 34, 0.16);
+}
+.lp-menu-material {
+  position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  /* 兜底值就是 DSH 原生值，改前基线才不会因为变量缺失而「变透明」 */
+  background: var(--dsw-menu-surface-fill, rgba(252, 253, 254, 0.7));
+  backdrop-filter: var(--dsw-menu-backdrop-filter, blur(40px) saturate(150%));
+}
+.lp-menu-item {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  min-height: 34px; padding: 6px 8px; border: none; border-radius: 8px;
+  background: transparent; cursor: pointer; font: inherit; font-size: 13px;
+  line-height: 20px; color: var(--dsw-alias-label-primary); text-align: left;
+}
+.lp-menu-item.active { background: var(--dsw-alias-interactive-bg-hover); }
+.lp-menu-item .alias { margin-left: auto; color: var(--dsw-alias-label-tertiary); font-size: 12px; }
+.lp-menu-heading {
+  padding: 4px 7px 2px; color: var(--dsw-alias-label-tertiary);
+  font-size: 11px; line-height: 16px; font-weight: 500;
+}
+
+/* —— 思考过程（.compact）：宿主自己会把它降成 13px 灰字、pre 继承字色 —— */
+.lp-compact { font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-tertiary); }
+.lp-compact :not(pre) > code {
+  background: transparent; border: 0; padding: 0 3px; border-radius: 4px;
+  font-family: Consolas, "Cascadia Mono", monospace;
+}
+.lp-compact pre,
+.lp-compact pre :is(code, span) { color: inherit !important; }
 `
 
 /** DSH 0.3.x 的真实类名形态：hash_local（局部名在末尾）。 */
@@ -232,6 +275,8 @@ const CLS = {
   pageBar: 'V7pFBG_pageBar',
   panelEntry: 'wtg9ga_panelEntryActive',
   toBottom: 'V4vHZW_toBottom',
+  overlayAnchor: 'pQ7mK_overlayAnchor',
+  compact: 'Mk9cZa_compact',
   headerActions: 'an3WzG_headerActions',
   headerUtilities: 'an3WzG_headerUtilities',
   dock: 'F07MqG_dock',
@@ -310,6 +355,11 @@ function markup({ dark, style, paletteId, focus }) {
         <blockquote>写入与读回各走一次文件系统，三行文本、总长 117 字节，没有 BOM 差异。</blockquote>
       </div>
       <div class="bubble ${CLS.bubble}" data-bubble>把刚才那段脚本再精简一点，别用 -Force。</div>
+      <div class="lp-compact ${CLS.compact}">
+        <p>先把 <code>P_gen</code> 与 <code>N</code> 卡对齐，再核对 <code>S_neck</code> 的量级是否合理。</p>
+        <div class="md-code-block"><div><div class="banner" data-code-block-banner><span>代码块</span><span>⧉</span></div></div><div data-code-block-content><pre><code>gen = pool["P_gen*"]
+assert gen is not None</code></pre></div></div>
+      </div>
     </div></div>
     <div class="behind"><div class="behind-inner">
       <p>写入完成后我又核了一遍目录，确认只有这一个文件，没有多出来的临时件。</p>
@@ -330,6 +380,15 @@ function markup({ dark, style, paletteId, focus }) {
       </div>
       <div class="composer-seat-x ${CLS.seat}" data-composer-seat>
         <div class="composer-card-x ${CLS.card}" data-composer-card>
+        ${MENU_ON ? `<div class="lp-overlay-anchor ${CLS.overlayAnchor}" data-composer-overlay>
+          <div class="lp-menu" role="menu">
+            <div class="lp-menu-material"></div>
+            <div class="lp-menu-heading">指令</div>
+            <button class="lp-menu-item active" type="button"><span>◈</span><span>新建文件</span><span class="alias">/new</span></button>
+            <button class="lp-menu-item" type="button"><span>◈</span><span>读取文件</span><span class="alias">/read</span></button>
+            <button class="lp-menu-item" type="button"><span>◈</span><span>运行命令</span><span class="alias">/run</span></button>
+          </div>
+        </div>` : ''}
         ${
           focus
             ? '<textarea class="ph-input" autofocus placeholder="发消息或创建任务，/ 调用指令，@ 文件或对话"></textarea>'

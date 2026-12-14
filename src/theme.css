@@ -420,6 +420,21 @@ body[data-dsh-style-liquid-pistachio] {
   --dsw-specific-login-input: var(--lp-glass-surface-strong) !important;
   --dsw-specific-menu: var(--lp-glass-overlay) !important;
   --dsw-specific-selector: var(--lp-milk-chip) !important;
+
+  /* 浮层表面（0.3.x MenuSurface）：`/` 菜单、模型选择、右键菜单、二级子菜单
+     都统一在 `.material` 子层消费这一对变量。漏映射时它们吃的是原生冷灰
+     rgba(252,253,254,0.7) / blur(40px)，跟六套色相和两种材质完全脱节。 */
+  --dsw-menu-surface-fill: var(--lp-glass-overlay) !important;
+  --dsw-menu-backdrop-filter: var(--lp-mat-filter) !important;
+  /* 分组标题吸顶时要挡得住底下滚上来的行，所以比面板再实一档 */
+  --dsw-alias-menu-group-header-fill: color-mix(
+    in srgb,
+    var(--lp-glass-overlay) 78%,
+    var(--lp-bg-1)
+  ) !important;
+  --dsw-alias-hovercard-bg: var(--lp-glass-overlay) !important;
+  --dsw-alias-toast-bg: var(--lp-tooltip-bg) !important;
+  --dsw-alias-toast-label: var(--lp-tooltip-label) !important;
 }
 
 /* --- 5. 氛围画布：fixed + z-index:1，压在主框架实色壳之上、吸顶条与弹层之下。
@@ -457,9 +472,7 @@ body[data-dsh-style-liquid-pistachio][data-lp-motion="on"]::before {
 /* --- 6. 玻璃组件族 ---
    安全红线：绝不给侧边栏/主框架/对话 .header 等祖先加 backdrop-filter。 */
 
-/* 6.1 悬浮菜单 / 弹窗 / 下拉框：同一层玻璃 + 1px 高光边 */
-body[data-dsh-style-liquid-pistachio] [role="menu"],
-body[data-dsh-style-liquid-pistachio] [role="listbox"],
+/* 6.1 弹窗 / 气泡卡：整层玻璃 + 1px 高光边（这些没有子层 material，模糊只能挂自己） */
 body[data-dsh-style-liquid-pistachio] [role="dialog"],
 body[data-dsh-style-liquid-pistachio] [class*="@dialog"],
 body[data-dsh-style-liquid-pistachio] [class*="@moreMenu"],
@@ -467,6 +480,19 @@ body[data-dsh-style-liquid-pistachio] [class*="@viewsMoreMenu"],
 body[data-dsh-style-liquid-pistachio] [class*="@addMenu"] {
   -webkit-backdrop-filter: var(--lp-mat-filter);
   backdrop-filter: var(--lp-mat-filter);
+  box-shadow:
+    inset 0 1px 0 var(--lp-mat-panel-rim),
+    inset 0 0 0 1px var(--lp-mat-panel-edge),
+    var(--lp-glass-shadow);
+}
+
+/* 6.1b MenuSurface 系（`/` 菜单、模型选择、右键菜单、二级子菜单）：只补描边与影。
+   0.3.x 把模糊刻意放在 `.material` 子层——给外层再挂一次 backdrop-filter 会造出
+   一个 backdrop root，子菜单的 `position: fixed` 定位随之漂移，嵌套模糊也会失效。
+   模糊走 6.0 的 `--dsw-menu-backdrop-filter`，这里一点不碰。 */
+body[data-dsh-style-liquid-pistachio] [role="menu"],
+body[data-dsh-style-liquid-pistachio] [role="listbox"] {
+  --dsw-elevation-stroke-color: transparent;
   box-shadow:
     inset 0 1px 0 var(--lp-mat-panel-rim),
     inset 0 0 0 1px var(--lp-mat-panel-edge),
@@ -504,22 +530,26 @@ body[data-dsh-style-liquid-pistachio] [data-dsh-liquid-glass="composer"]:focus-w
     var(--lp-mat-shadow-ambient) !important;
 }
 
-/* 6.3 输入卡内小控件 / 对话顶栏控件 / 侧栏「新会话」：同族次级胶囊。
+/* 6.3 输入卡工具栏小控件 / 对话顶栏控件 / 侧栏「新会话」：同族次级胶囊。
    为什么必须写：宿主里「＋」用 --dsw-specific-selector 铺一层，其余下拉是透明底，
    输入卡一旦变成玻璃，这些透明小钮就像直接贴在玻璃上的扁片。
-   作用域必须收在「卡片里面」（@composerSeat/@composerHero → @card）：
-   座位里除了卡片还挂着任务队列条，它整行标题就是个 button，按座位范围上胶囊
-   会让那条任务条内部凭空多出一圈内嵌方框。
-   注意：下拉框自带箭头 background-image，只能改 background-color；
-   描边走 inset box-shadow 而不是 border——这几个控件只有 28px 高，加边框会顶歪基线。 */
-body[data-dsh-style-liquid-pistachio] [class*="@composerSeat"] [class*="@card"] button:not([class*="@primary"]):not([class*="@primaryButton"]):not(:disabled),
-body[data-dsh-style-liquid-pistachio] [class*="@composerHero"] [class*="@card"] button:not([class*="@primary"]):not([class*="@primaryButton"]):not(:disabled),
-body[data-dsh-style-liquid-pistachio] [class*="@composerSeat"] [class*="@card"] [class*="@select"],
-body[data-dsh-style-liquid-pistachio] [class*="@composerHero"] [class*="@card"] [class*="@select"],
-body[data-dsh-style-liquid-pistachio] [class*="@composerSeat"] [class*="@card"] [class*="@pill"],
-body[data-dsh-style-liquid-pistachio] [class*="@composerHero"] [class*="@card"] [class*="@pill"],
-body[data-dsh-style-liquid-pistachio] [class*="@composerSeat"] [class*="@card"] [class*="@trigger"],
-body[data-dsh-style-liquid-pistachio] [class*="@composerHero"] [class*="@card"] [class*="@trigger"],
+   作用域三层收窄，缺一层就出事：
+     1) 卡片里面（@composerSeat/@composerHero → @card）——座位里还挂着任务队列条，
+        它整行标题就是个 button，按座位范围上胶囊会多出一圈内嵌方框；
+     2) 只到工具栏行（@row）——`/` 菜单、@ 补全、模型选择弹层都渲染在卡片里的
+        @overlayAnchor 内，每一行都是 <button class="..._item">；按卡片范围铺胶囊
+        会把菜单项全部刷成小方块，还压掉菜单自己的 .active 高亮；
+     3) 菜单面的描边/底色归 6.1b 与 --dsw-menu-surface-* 管，这里一概不碰。
+    注意：下拉框自带箭头 background-image，只能改 background-color；
+    描边走 inset box-shadow 而不是 border——这几个控件只有 28px 高，加边框会顶歪基线。 */
+body[data-dsh-style-liquid-pistachio] [class*="@composerSeat"] [class*="@card"] [class*="@row"] button:not([class*="@primary"]):not([class*="@primaryButton"]):not(:disabled),
+body[data-dsh-style-liquid-pistachio] [class*="@composerHero"] [class*="@card"] [class*="@row"] button:not([class*="@primary"]):not([class*="@primaryButton"]):not(:disabled),
+body[data-dsh-style-liquid-pistachio] [class*="@composerSeat"] [class*="@card"] [class*="@row"] [class*="@select"],
+body[data-dsh-style-liquid-pistachio] [class*="@composerHero"] [class*="@card"] [class*="@row"] [class*="@select"],
+body[data-dsh-style-liquid-pistachio] [class*="@composerSeat"] [class*="@card"] [class*="@row"] [class*="@pill"],
+body[data-dsh-style-liquid-pistachio] [class*="@composerHero"] [class*="@card"] [class*="@row"] [class*="@pill"],
+body[data-dsh-style-liquid-pistachio] [class*="@composerSeat"] [class*="@card"] [class*="@row"] [class*="@trigger"],
+body[data-dsh-style-liquid-pistachio] [class*="@composerHero"] [class*="@card"] [class*="@row"] [class*="@trigger"],
 body[data-dsh-style-liquid-pistachio] [class*="@newSessionRow"] button,
 body[data-dsh-style-liquid-pistachio] [class*="@headerActions"] [class*="@trigger"],
 body[data-dsh-style-liquid-pistachio] [class*="@headerActions"] [class*="@select"],
@@ -532,14 +562,22 @@ body[data-dsh-style-liquid-pistachio] [class*="@headerUtilities"] > button {
   transition: background-color 0.16s ease, color 0.16s ease;
 }
 
-body[data-dsh-style-liquid-pistachio] [class*="@composerSeat"] [class*="@card"] button:not([class*="@primary"]):not([class*="@primaryButton"]):not(:disabled):hover,
-body[data-dsh-style-liquid-pistachio] [class*="@composerHero"] [class*="@card"] button:not([class*="@primary"]):not([class*="@primaryButton"]):not(:disabled):hover,
-body[data-dsh-style-liquid-pistachio] [class*="@composerSeat"] [class*="@card"] [class*="@select"]:hover:not(:disabled),
-body[data-dsh-style-liquid-pistachio] [class*="@composerHero"] [class*="@card"] [class*="@select"]:hover:not(:disabled),
-body[data-dsh-style-liquid-pistachio] [class*="@composerSeat"] [class*="@card"] [class*="@pill"]:hover,
-body[data-dsh-style-liquid-pistachio] [class*="@composerHero"] [class*="@card"] [class*="@pill"]:hover,
-body[data-dsh-style-liquid-pistachio] [class*="@composerSeat"] [class*="@card"] [class*="@trigger"]:hover,
-body[data-dsh-style-liquid-pistachio] [class*="@composerHero"] [class*="@card"] [class*="@trigger"]:hover,
+/* 模型触发器：同一排里它最宽，铺满底色时最像一块贴片。
+   清透水光下只留一圈发丝线，悬停再由上面的 hover 规则把胶囊托起来。 */
+body[data-dsh-style-liquid-pistachio][data-lp-style="crystal"] [class*="@composerSeat"] [class*="@card"] [class*="@row"] [class*="@trigger"],
+body[data-dsh-style-liquid-pistachio][data-lp-style="crystal"] [class*="@composerHero"] [class*="@card"] [class*="@row"] [class*="@trigger"] {
+  background-color: transparent !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lp-mat-chip-ring) 72%, transparent) !important;
+}
+
+body[data-dsh-style-liquid-pistachio] [class*="@composerSeat"] [class*="@card"] [class*="@row"] button:not([class*="@primary"]):not([class*="@primaryButton"]):not(:disabled):hover,
+body[data-dsh-style-liquid-pistachio] [class*="@composerHero"] [class*="@card"] [class*="@row"] button:not([class*="@primary"]):not([class*="@primaryButton"]):not(:disabled):hover,
+body[data-dsh-style-liquid-pistachio] [class*="@composerSeat"] [class*="@card"] [class*="@row"] [class*="@select"]:hover:not(:disabled),
+body[data-dsh-style-liquid-pistachio] [class*="@composerHero"] [class*="@card"] [class*="@row"] [class*="@select"]:hover:not(:disabled),
+body[data-dsh-style-liquid-pistachio] [class*="@composerSeat"] [class*="@card"] [class*="@row"] [class*="@pill"]:hover,
+body[data-dsh-style-liquid-pistachio] [class*="@composerHero"] [class*="@card"] [class*="@row"] [class*="@pill"]:hover,
+body[data-dsh-style-liquid-pistachio] [class*="@composerSeat"] [class*="@card"] [class*="@row"] [class*="@trigger"]:hover,
+body[data-dsh-style-liquid-pistachio] [class*="@composerHero"] [class*="@card"] [class*="@row"] [class*="@trigger"]:hover,
 body[data-dsh-style-liquid-pistachio] [class*="@newSessionRow"] button:hover,
 body[data-dsh-style-liquid-pistachio] [class*="@headerActions"] [class*="@trigger"]:hover,
 body[data-dsh-style-liquid-pistachio] [class*="@headerActions"] [class*="@select"]:hover,
@@ -710,6 +748,44 @@ body[data-dsh-style-liquid-pistachio] .markdown-body :not(pre) > code {
   border: 1px solid var(--lp-inline-code-border);
   border-radius: 6px;
   padding: 1px 6px;
+}
+
+/* 7.5 链接 / 引用 / 选中 */
+/* 7.4b 思考过程（.compact）：宿主已把这层降成 13px 灰字，并显式写了
+   `.compact :not(pre) > code { font: inherit; 无底无边 }` 与 `pre :is(code,span)
+   { color: inherit !important }`。皮肤的 7.3/7.4 是全局的、且带 !important，
+   特异性又刚好压过它，于是思考里一出现反引号变量就变成一片绿框药丸、
+   代码块也被钉成正文色——整段思考被顶得比正文还抢眼。这里按同一音量收回。 */
+body[data-dsh-style-liquid-pistachio] [class*="@compact"] :not(pre) > code {
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  border-color: transparent;
+  border-radius: 4px;
+  padding: 0 4px;
+  color: inherit;
+}
+
+body[data-dsh-style-liquid-pistachio] [class*="@compact"] .md-code-block {
+  background: color-mix(in srgb, currentColor 4%, transparent) !important;
+  border-color: color-mix(in srgb, currentColor 9%, transparent) !important;
+  box-shadow: none !important;
+}
+
+body[data-dsh-style-liquid-pistachio] [class*="@compact"] .md-code-block pre,
+body[data-dsh-style-liquid-pistachio] [class*="@compact"] .md-code-block pre code,
+body[data-dsh-style-liquid-pistachio] [class*="@compact"] .md-code-block pre :is(span, code) {
+  color: inherit !important;
+  background: transparent !important;
+}
+
+body[data-dsh-style-liquid-pistachio] [class*="@compact"] .md-code-block [data-code-block-banner] {
+  border-bottom-color: transparent;
+  background: transparent !important;
+  color: var(--lp-text-muted);
+}
+
+/* 宿主给思考区代码块留了 4px 上下距，皮肤不再叠投影，只留这块极淡底色 */
+body[data-dsh-style-liquid-pistachio] [class*="@compact"] .md-code-block > div:has(> [data-code-block-banner]) {
+  background-color: transparent !important;
 }
 
 /* 7.5 链接 / 引用 / 选中 */
