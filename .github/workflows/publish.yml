@@ -60,6 +60,10 @@ jobs:
       - name: Selector regression
         run: node test/selectors.mjs
 
+      # 悬停卡回归：卡面文字跟随当前配色，浅底不再白字
+      - name: Hovercard regression
+        run: node test/hovercard.mjs
+
       # 语言回归：面板文案必须跟随界面语言，别让中文用户又拿到英文面板
       - name: Language regression
         run: node test/language.mjs

@@ -72,6 +72,10 @@ Step '选择器回归'
 & node test/selectors.mjs | Out-Null
 if ($LASTEXITCODE -ne 0) { Fail 'test/selectors.mjs 未通过' }
 
+Step '悬停卡回归'
+& node test/hovercard.mjs | Out-Null
+if ($LASTEXITCODE -ne 0) { Fail 'test/hovercard.mjs 未通过' }
+
 Step '语言回归'
 & node test/language.mjs | Out-Null
 if ($LASTEXITCODE -ne 0) { Fail 'test/language.mjs 未通过' }
