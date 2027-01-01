@@ -139,7 +139,7 @@ dsh --profile desktop plugin add dsh-skin-liquid-pistachio
 
 ## 兼容
 
-适用于 DeepSeek Harness `0.2.0-rc.2` 起的 0.2.x 与 `0.3.0-rc.1` 起的 0.3.x 线，Web 与桌面端均可。类名匹配同时兼容两种 CSS Module 命名，所以 0.2 / 0.3 都不用另装版本。
+适用于 DeepSeek Harness `>=0.2.0-rc.2`（不设版本上界；已在 0.4.1-alpha.1 上实测装载），Web 与桌面端均可。类名匹配同时兼容两种 CSS Module 命名，所以 0.2 / 0.3 / 0.4 都不用另装版本。
 
 - 纯磨砂与纯冰透都不依赖特殊特性，Firefox、Safari 上一样成立。
 - 折射依赖 Chromium 的 `feDisplacementMap`；非 Chromium 环境里只退回普通玻璃，不会坏。

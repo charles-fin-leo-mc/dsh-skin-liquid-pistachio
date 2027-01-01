@@ -1,6 +1,6 @@
 {
   "name": "dsh-skin-liquid-pistachio",
-  "version": "3.0.2",
+  "version": "3.0.3",
   "type": "module",
   "description": "液态玻璃双材质主题：清透水光（无色冰透 + 1px 镜面高光边 + 默认 SVG 边缘折射）与奶油莫兰迪毛玻璃（高奶白磨砂、无文字重影）可热切换，每种材质各三套色相，含昼夜双模式",
   "license": "MIT",
@@ -30,7 +30,7 @@
       "platform": "web"
     },
     "compatibility": {
-      "dsh": ">=0.2.0-rc.2 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0",
+      "dsh": ">=0.2.0-rc.2",
       "profiles": [
         "web",
         "desktop"
@@ -38,7 +38,7 @@
     }
   },
   "engines": {
-    "dsh": ">=0.2.0-rc.2 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0"
+    "dsh": ">=0.2.0-rc.2"
   },
   "peerDependencies": {
     "@deepseek-ai/schemastery": ">=3.0.0 <4.0.0"
